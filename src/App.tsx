@@ -36,6 +36,7 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [fullName, setFullName] = useState('')
+  const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -125,15 +126,16 @@ export default function App() {
     setMessage('')
     if (!supabase) { setMessage('اتصال سرور تنظیم نشده است.'); return }
     if (password.length < 8) { setMessage('رمز عبور باید حداقل ۸ حرف یا عدد داشته باشد.'); return }
+    if (!email.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) { setMessage('یک آدرس ایمیل معتبر وارد کنید.'); return }
     if (mode === 'register' && fullName.trim().length < 3) { setMessage('نام کامل را وارد کنید.'); return }
     setBusy(true)
-    const normalizedPhone = normalizeAfghanPhone(phone)
+    const normalizedPhone = phone.trim() ? normalizeAfghanPhone(phone) : null
     const result = mode === 'register'
-      ? await supabase.auth.signUp({ phone: normalizedPhone, password, options: { data: { full_name: fullName.trim() } } })
-      : await supabase.auth.signInWithPassword({ phone: normalizedPhone, password })
+      ? await supabase.auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { full_name: fullName.trim(), phone: normalizedPhone } } })
+      : await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
     if (result.error) {
       setBusy(false)
-      setMessage(result.error.message.includes('Phone provider is not enabled') ? 'ورود با شماره در تنظیمات سرور فعال نیست.' : result.error.message)
+      setMessage(result.error.message.includes('Email not confirmed') ? 'ایمیل خود را از طریق لینک تأیید ارسال‌شده بررسی کنید.' : result.error.message)
       return
     }
     if (mode === 'register' && result.data.user && result.data.session) {
@@ -143,7 +145,7 @@ export default function App() {
       if (saved.error) setMessage('حساب ساخته شد، اما تکمیل مشخصات حساب نیاز به بررسی مدیر دارد.')
       else setMessage('حساب شما با موفقیت ساخته شد.')
     } else if (mode === 'register' && !result.data.session) {
-      setMessage('حساب ثبت شد؛ تنظیم تأیید شماره در سرور باید بدون پیامک باشد.')
+      setMessage('حساب ثبت شد. لطفاً صندوق ایمیل خود را برای دریافت لینک تأیید بررسی کنید.')
     } else setMessage('با موفقیت وارد شدید.')
     setBusy(false)
   }
@@ -412,13 +414,14 @@ export default function App() {
       <div className="mode-switch"><button className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setMessage('') }}>ورود</button><button className={mode === 'register' ? 'active' : ''} onClick={() => { setMode('register'); setMessage('') }}>ثبت‌نام</button></div>
       <form onSubmit={submitAuth}>
         {mode === 'register' && <label>نام و نام خانوادگی<div className="input-wrap"><UserRound size={18} /><input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="نام کامل" required /></div></label>}
-        <label>شماره تماس<div className="input-wrap"><Phone size={18} /><span className="country-code">+93</span><input value={phone} onChange={e => setPhone(e.target.value)} placeholder="079 188 4210" inputMode="tel" required /></div></label>
+        <label>آدرس ایمیل<div className="input-wrap"><input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="example@gmail.com" autoComplete="email" required /></div></label>
+        {mode === 'register' && <label>شماره تماس (اختیاری)<div className="input-wrap"><Phone size={18} /><span className="country-code">+93</span><input value={phone} onChange={e => setPhone(e.target.value)} placeholder="791 884 210" inputMode="tel" /></div></label>}
         <label>رمز عبور<div className="input-wrap"><ShieldCheck size={18} /><input type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="حداقل ۸ حرف یا عدد" required minLength={8} /><button type="button" className="show-password" onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'پنهان' : 'نمایش'}</button></div></label>
         {message && <div className="message" role="status">{message}</div>}
         <button className="submit" disabled={busy}>{busy ? 'لطفاً صبر کنید...' : mode === 'login' ? 'ورود به سامانه' : 'ایجاد حساب'}<ArrowLeft size={18} /></button>
       </form>
       <p className="security-note"><ShieldCheck size={16} /> اطلاعات هر حساب با دسترسی‌های امن نگهداری می‌شود.</p>
-      <p className="sms-note">ورود با شماره و رمز عبور؛ تأیید پیامکی فعلاً غیرفعال است.</p>
+      <p className="sms-note">ورود و ثبت‌نام با ایمیل و رمز عبور انجام می‌شود؛ شماره تماس اختیاری است.</p>
     </div></section>
   </main>
 
