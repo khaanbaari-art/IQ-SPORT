@@ -287,7 +287,7 @@ export default function App() {
       if (section === 'matches' && payload.home_team_id === payload.away_team_id) throw new Error('تیم میزبان و مهمان باید متفاوت باشند.')
       if (section === 'bookings') {
         if (new Date(payload.ends_at).getTime() <= new Date(payload.starts_at).getTime()) throw new Error('زمان پایان باید بعد از زمان شروع باشد.')
-        let overlap = supabase.from('venue_bookings').select('id').eq('venue_id', payload.venue_id).eq('court_name', payload.court_name).neq('status', 'cancelled').lt('starts_at', payload.ends_at).gt('ends_at', payload.starts_at)
+        let overlap = supabase.from('venue_bookings').select('id').eq('venue_id', payload.venue_id).eq('court_name', payload.court_name).in('status', ['pending', 'confirmed']).lt('starts_at', payload.ends_at).gt('ends_at', payload.starts_at)
         if (editing) overlap = overlap.neq('id', editing.id)
         const { data: conflicts, error: overlapError } = await overlap
         if (overlapError) throw overlapError
@@ -350,7 +350,10 @@ export default function App() {
       const shuffled = manual ? ids : [...ids].sort(() => Math.random() - 0.5)
       const fixtures: Row[] = []
       if (tournament.format === 'groups' || tournament.format === 'groups_knockout') {
-        const groups = (entries || []).reduce((acc: Record<string,string[]>, entry: Row) => { const key = entry.group_name || 'A'; (acc[key] ||= []).push(entry.team_id); return acc }, {})
+        const assignment = manual
+          ? Object.fromEntries((entries || []).map((entry: Row) => [entry.team_id, entry.group_name || 'A']))
+          : Object.fromEntries(shuffled.map((teamId, index) => [teamId, index % 2 === 0 ? 'A' : 'B']))
+        const groups = Object.entries(assignment).reduce((acc: Record<string,string[]>, [teamId, groupName]) => { (acc[groupName] ||= []).push(teamId); return acc }, {})
         for (const [groupName, groupIds] of Object.entries(groups)) {
           for (let i = 0; i < groupIds.length; i++) for (let j = i + 1; j < groupIds.length; j++) {
             fixtures.push({ venue_id: tournament.venue_id, tournament_id: tournament.id, home_team_id: groupIds[i], away_team_id: groupIds[j], group_name: groupName, round_name: 'مرحله گروهی', status: 'scheduled', created_by: user?.id })
