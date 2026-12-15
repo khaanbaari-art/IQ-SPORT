@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import {
-  Activity, ArrowLeft, CalendarDays, Check, ChevronDown, CirclePlus, Clock3, Flag,
-  Home, ImagePlus, LogOut, Menu, Moon, Pencil, Plus, Search, ShieldCheck, Sun,
-  Trophy, Users, Volleyball, X, MapPin, Phone, Trash2, UserRound, CalendarCheck,
-  ChartNoAxesCombined, Building2, RefreshCw, Shuffle, ListOrdered, Camera, Medal
+  ArrowLeft, CalendarDays, Check, Home, ImagePlus, LogOut, Menu, Moon, Pencil, Plus, Search,
+  ShieldCheck, Sun, Trophy, Users, Volleyball, X, MapPin, Phone, Trash2, UserRound,
+  CalendarCheck, Building2, RefreshCw, Shuffle, ListOrdered, Camera
 } from 'lucide-react'
 import type { Session, User } from '@supabase/supabase-js'
 import { normalizeAfghanPhone, supabase } from './lib/supabase'
@@ -25,7 +24,6 @@ const tableFor: Partial<Record<Section, string>> = {
   tournaments: 'tournaments', bookings: 'venue_bookings', gallery: 'gallery_items'
 }
 const faDate = (value?: string) => value ? new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium', timeStyle: value.includes('T') ? 'short' : undefined }).format(new Date(value)) : '—'
-const shortDate = (value?: string) => value ? new Date(value).toLocaleDateString('fa-IR-u-ca-persian') : '—'
 const toLocalInput = (value?: string) => value ? new Date(value).toISOString().slice(0, 16) : ''
 const prettyError = (error: any) => {
   const message = error?.message || 'خطایی رخ داد. دوباره تلاش کنید.'
@@ -66,11 +64,8 @@ export default function App() {
   const canAdminVenue = (venueId?: string) => !!venueId && (isSuper || memberships.some(m => m.venue_id === venueId && ['owner', 'admin'].includes(m.role)))
   const venues = data.venues || []
   const teams = data.teams || []
-  const players = data.players || []
   const matches = data.matches || []
   const tournaments = data.tournaments || []
-  const bookings = data.venue_bookings || []
-  const gallery = data.gallery_items || []
 
   useEffect(() => {
     if (!supabase) return
@@ -369,7 +364,6 @@ export default function App() {
   const count = (key: string) => (data[key] || []).length
   const venueName = (id: string) => venues.find(v => v.id === id)?.name || 'مجموعه'
   const teamName = (id: string) => teams.find(t => t.id === id)?.name || 'تیم'
-  const tournamentName = (id: string) => tournaments.find(t => t.id === id)?.name || 'بدون تورنمنت'
   const statusLabel: Record<string,string> = { scheduled:'برنامه‌ریزی‌شده', live:'زنده', completed:'پایان‌یافته', postponed:'به‌تعویق', cancelled:'لغوشده', draft:'پیش‌نویس', published:'منتشرشده', ongoing:'در جریان', pending:'در انتظار', confirmed:'تأییدشده' }
 
   const renderRecord = (row: Row): ReactNode => {
