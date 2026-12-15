@@ -126,7 +126,7 @@ export default function App() {
     setMessage('')
     if (!supabase) { setMessage('اتصال سرور تنظیم نشده است.'); return }
     if (password.length < 8) { setMessage('رمز عبور باید حداقل ۸ حرف یا عدد داشته باشد.'); return }
-    if (!email.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) { setMessage('یک آدرس ایمیل معتبر وارد کنید.'); return }
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setMessage('یک آدرس ایمیل معتبر وارد کنید.'); return }
     if (mode === 'register' && fullName.trim().length < 3) { setMessage('نام کامل را وارد کنید.'); return }
     setBusy(true)
     const normalizedPhone = phone.trim() ? normalizeAfghanPhone(phone) : null
