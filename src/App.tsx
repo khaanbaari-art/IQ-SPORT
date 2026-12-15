@@ -167,7 +167,8 @@ export default function App() {
     if (section === 'teams') return [
       { key: 'venue_id', label: 'مجموعه ورزشی', type: 'select', options: venueOptions, required: true },
       { key: 'name', label: 'نام تیم', required: true }, { key: 'short_name', label: 'نام کوتاه' },
-      { key: 'manager_name', label: 'نام سرپرست' }, { key: 'contact_phone', label: 'شماره تماس' }
+      { key: 'manager_name', label: 'نام سرپرست' }, { key: 'contact_phone', label: 'شماره تماس' },
+      ...(editing && canManageVenue(editing.venue_id) ? [{ key: 'is_approved', label: 'وضعیت تأیید', type: 'select', options: [{ value: 'true', label: 'تأیید و انتشار' }, { value: 'false', label: 'در انتظار تأیید' }] }] : [])
     ]
     if (section === 'players') return [
       { key: 'team_id', label: 'تیم', type: 'select', options: teamOptions, required: true },
@@ -208,7 +209,7 @@ export default function App() {
       { key: 'caption', label: 'شرح تصویر' }
     ]
     return []
-  }, [section, venues, teams, tournaments, matches])
+  }, [section, venues, teams, tournaments, matches, editing, profile, memberships])
 
   function matchTitle(m: Row, allTeams: Row[]) {
     const home = allTeams.find(t => t.id === m.home_team_id)?.name || 'تیم میزبان'
@@ -240,14 +241,23 @@ export default function App() {
       if (payload.match_id === '') payload.match_id = null
       if (section === 'venues') payload.created_by = user.id
       if (section === 'teams') {
-        payload.created_by = user.id
-        payload.is_approved = canManageVenue(payload.venue_id)
+        payload.created_by = editing?.created_by || user.id
+        payload.is_approved = editing ? payload.is_approved === true || payload.is_approved === 'true' : canManageVenue(payload.venue_id)
       }
       if (section === 'matches') payload.created_by = user.id
       if (section === 'tournaments') { payload.created_by = user.id; if (!payload.status) payload.status = 'draft' }
       if (section === 'bookings') { payload.booked_by = user.id; payload.status = 'pending' }
       if (section === 'gallery') { payload.uploaded_by = user.id; payload.media_type = 'image' }
       if (section === 'players') payload.is_active = true
+      if (section === 'matches' && payload.home_team_id === payload.away_team_id) throw new Error('تیم میزبان و مهمان باید متفاوت باشند.')
+      if (section === 'bookings') {
+        if (new Date(payload.ends_at).getTime() <= new Date(payload.starts_at).getTime()) throw new Error('زمان پایان باید بعد از زمان شروع باشد.')
+        let overlap = supabase.from('venue_bookings').select('id').eq('venue_id', payload.venue_id).eq('court_name', payload.court_name).neq('status', 'cancelled').lt('starts_at', payload.ends_at).gt('ends_at', payload.starts_at)
+        if (editing) overlap = overlap.neq('id', editing.id)
+        const { data: conflicts, error: overlapError } = await overlap
+        if (overlapError) throw overlapError
+        if (conflicts?.length) throw new Error('این زمین در ساعت انتخاب‌شده قبلاً رزرو شده است.')
+      }
       let result: any
       if (editing) result = await supabase.from(table).update(payload).eq('id', editing.id)
       else result = await supabase.from(table).insert(payload).select('*').single()
@@ -257,11 +267,11 @@ export default function App() {
         const member = await supabase.from('venue_members').insert({ venue_id: saved.id, user_id: user.id, role: 'owner' })
         if (member.error) console.warn('venue owner membership', member.error)
       }
-      if (uploadFile && saved?.id && ['venues','teams','players','gallery'].includes(section)) {
+      if (uploadFile && saved?.id && ['venues','teams','players','gallery','tournaments'].includes(section)) {
         const venueId = section === 'venues' ? saved.id : section === 'teams' ? payload.venue_id : section === 'players' ? teams.find(t => t.id === payload.team_id)?.venue_id : payload.venue_id
         if (!venueId) throw new Error('برای بارگذاری تصویر، مجموعه ورزشی را مشخص کنید.')
         const url = await uploadMedia(uploadFile, venueId)
-        const column = section === 'venues' ? 'logo_url' : section === 'teams' ? 'logo_url' : section === 'players' ? 'photo_url' : 'media_url'
+        const column = section === 'venues' ? 'logo_url' : section === 'teams' ? 'logo_url' : section === 'players' ? 'photo_url' : section === 'tournaments' ? 'banner_url' : 'media_url'
         const updated = await supabase.from(table).update({ [column]: url }).eq('id', saved.id)
         if (updated.error) throw updated.error
       }
@@ -284,7 +294,7 @@ export default function App() {
   async function registerTournamentTeams(tournament: Row) {
     if (!supabase || !selectedTeams.length) { setNotice('ابتدا تیم‌ها را انتخاب کنید.'); return }
     setDrawBusy(tournament.id)
-    const rows = selectedTeams.map((team_id, index) => ({ tournament_id: tournament.id, team_id, seed_number: index + 1 }))
+    const rows = selectedTeams.map((team_id, index) => ({ tournament_id: tournament.id, team_id, seed_number: index + 1, group_name: tournament.format === 'groups' || tournament.format === 'groups_knockout' ? (index % 2 === 0 ? 'A' : 'B') : null }))
     const { error } = await supabase.from('tournament_teams').upsert(rows, { onConflict: 'tournament_id,team_id', ignoreDuplicates: true })
     if (error) setNotice(prettyError(error))
     else { setNotice('تیم‌ها به تورنمنت افزوده شدند.'); await refresh() }
@@ -299,9 +309,19 @@ export default function App() {
       if (error) throw error
       const ids = (entries || []).map(e => e.team_id)
       if (ids.length < 2) throw new Error('برای قرعه‌کشی حداقل دو تیم ثبت کنید.')
+      const { data: previousMatches, error: previousError } = await supabase.from('matches').select('id').eq('tournament_id', tournament.id).limit(1)
+      if (previousError) throw previousError
+      if (previousMatches?.length) throw new Error('برای این تورنمنت قبلاً مسابقه ساخته شده است؛ برای جلوگیری از بازی تکراری، قرعه‌کشی دوباره انجام نشد.')
       const shuffled = manual ? ids : [...ids].sort(() => Math.random() - 0.5)
       const fixtures: Row[] = []
-      if (tournament.format === 'league') {
+      if (tournament.format === 'groups' || tournament.format === 'groups_knockout') {
+        const groups = (entries || []).reduce((acc: Record<string,string[]>, entry: Row) => { const key = entry.group_name || 'A'; (acc[key] ||= []).push(entry.team_id); return acc }, {})
+        for (const [groupName, groupIds] of Object.entries(groups)) {
+          for (let i = 0; i < groupIds.length; i++) for (let j = i + 1; j < groupIds.length; j++) {
+            fixtures.push({ venue_id: tournament.venue_id, tournament_id: tournament.id, home_team_id: groupIds[i], away_team_id: groupIds[j], group_name: groupName, round_name: 'مرحله گروهی', status: 'scheduled', created_by: user?.id })
+          }
+        }
+      } else if (tournament.format === 'league') {
         for (let i = 0; i < shuffled.length; i++) for (let j = i + 1; j < shuffled.length; j++) {
           fixtures.push({ venue_id: tournament.venue_id, tournament_id: tournament.id, home_team_id: shuffled[i], away_team_id: shuffled[j], round_name: 'لیگ', status: 'scheduled', created_by: user?.id })
           fixtures.push({ venue_id: tournament.venue_id, tournament_id: tournament.id, home_team_id: shuffled[j], away_team_id: shuffled[i], round_name: 'برگشت', status: 'scheduled', created_by: user?.id })
@@ -428,7 +448,7 @@ export default function App() {
     {modal && <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)setModal(false)}}><form className="edit-modal" onSubmit={saveForm}>
       <div className="modal-head"><div><span className="eyebrow">مدیریت اطلاعات</span><h2>{editing ? 'ویرایش' : 'ثبت'} {labels[section]}</h2></div><button type="button" className="icon-btn" onClick={()=>setModal(false)}><X/></button></div>
       <div className="form-grid">{fields.map(field=><label key={field.key} className={field.wide?'wide':''}>{field.label}{field.type==='textarea' ? <textarea value={form[field.key] ?? ''} onChange={e=>setField(field.key,e.target.value)} placeholder={field.placeholder || ''}/> : field.type==='select' ? <select required={field.required} value={form[field.key] ?? ''} onChange={e=>setField(field.key,e.target.value)}><option value="">انتخاب کنید</option>{field.options?.map(o=><option value={o.value} key={o.value}>{o.label}</option>)}</select> : <input required={field.required} type={field.type || 'text'} value={form[field.key] ?? ''} onChange={e=>setField(field.key,e.target.value)} placeholder={field.placeholder || ''}/>}</label>)}
-        {['venues','teams','players','gallery'].includes(section) && <label className="wide upload-field"><span>تصویر / لوگو</span><div><ImagePlus/><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setUploadFile(e.target.files?.[0] || null)}/></div>{uploadFile && <small>{uploadFile.name}</small>}</label>}
+        {['venues','teams','players','gallery','tournaments'].includes(section) && <label className="wide upload-field"><span>تصویر / لوگو</span><div><ImagePlus/><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setUploadFile(e.target.files?.[0] || null)}/></div>{uploadFile && <small>{uploadFile.name}</small>}</label>}
       </div>
       {section==='teams' && !editing && <p className="form-hint">تیم‌های ثبت‌شده توسط کاربران عادی تا زمان تأیید مدیر مجموعه منتشر نمی‌شوند.</p>}
       {formError && <div className="message">{formError}</div>}
