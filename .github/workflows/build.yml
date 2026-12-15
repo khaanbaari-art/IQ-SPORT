@@ -5,15 +5,18 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: https://yumwvgwrlubacegbhjhq.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_OigtlboIsS397X7DhWft7A_K94llq6w
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - run: npm install
       - run: npm run build
