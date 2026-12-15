@@ -90,7 +90,7 @@ export default function App() {
       if (created.error) console.error('profile creation', created.error)
     }
     setProfile(currentProfile)
-    const [v, t, p, tr, ma, b, g, vm] = await Promise.all([
+    const [v, t, p, tr, ma, b, g, vm, tt] = await Promise.all([
       supabase.from('venues').select('*').order('created_at', { ascending: false }),
       supabase.from('teams').select('*').order('created_at', { ascending: false }),
       supabase.from('players').select('*').order('created_at', { ascending: false }),
@@ -98,11 +98,12 @@ export default function App() {
       supabase.from('matches').select('*').order('kickoff_at', { ascending: true }),
       supabase.from('venue_bookings').select('*').order('starts_at', { ascending: true }),
       supabase.from('gallery_items').select('*').order('created_at', { ascending: false }),
-      supabase.from('venue_members').select('*').eq('user_id', currentUser.id)
+      supabase.from('venue_members').select('*').eq('user_id', currentUser.id),
+      supabase.from('tournament_teams').select('*').order('registered_at', { ascending: true })
     ])
     setData({
       venues: v.data || [], teams: t.data || [], players: p.data || [],
-      tournaments: tr.data || [], matches: ma.data || [], venue_bookings: b.data || [], gallery_items: g.data || []
+      tournaments: tr.data || [], matches: ma.data || [], venue_bookings: b.data || [], gallery_items: g.data || [], tournament_teams: tt.data || []
     })
     setMemberships(vm.data || [])
     setLoading(false)
@@ -215,6 +216,26 @@ export default function App() {
     const home = allTeams.find(t => t.id === m.home_team_id)?.name || 'تیم میزبان'
     const away = allTeams.find(t => t.id === m.away_team_id)?.name || 'تیم مهمان'
     return home + ' - ' + away
+  }
+
+  function getStandings(tournamentId: string) {
+    const entries: Row[] = (data.tournament_teams || []).filter((entry: Row) => entry.tournament_id === tournamentId)
+    const completed = matches.filter(m => m.tournament_id === tournamentId && m.status === 'completed')
+    return entries.map(entry => {
+      const team = teams.find(t => t.id === entry.team_id)
+      const played = completed.filter(m => m.home_team_id === entry.team_id || m.away_team_id === entry.team_id)
+      let won = 0, drawn = 0, lost = 0, goalsFor = 0, goalsAgainst = 0
+      for (const match of played) {
+        const home = match.home_team_id === entry.team_id
+        const scored = Number(home ? match.home_score ?? 0 : match.away_score ?? 0)
+        const conceded = Number(home ? match.away_score ?? 0 : match.home_score ?? 0)
+        goalsFor += scored; goalsAgainst += conceded
+        if (scored > conceded) won++
+        else if (scored === conceded) drawn++
+        else lost++
+      }
+      return { id: entry.team_id, name: team?.name || 'تیم حذف‌شده', logo_url: team?.logo_url, group: entry.group_name || '—', played: played.length, won, drawn, lost, goalsFor, goalsAgainst, difference: goalsFor - goalsAgainst, points: won * 3 + drawn }
+    }).sort((a, b) => b.points - a.points || b.difference - a.difference || b.goalsFor - a.goalsFor)
   }
 
   async function uploadMedia(file: File, venueId: string) {
@@ -439,6 +460,7 @@ export default function App() {
           <div className="quick-links">{(['venues','teams','matches','tournaments'] as Section[]).map(key=>{const Icon=icons[key];return <button key={key} onClick={()=>openSection(key)}><Icon/><span>{labels[key]}</span><ArrowLeft size={16}/></button>})}</div>
         </> : <>
           <div className="toolbar"><div className="search-box"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جستجو در این بخش..."/></div><span className="result-count">{currentRows.length} مورد</span></div>
+          {section === 'tournaments' && tournaments.some(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)) && <div className="standings-grid">{tournaments.filter(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)).map(t => <div className="panel standings-panel" key={t.id}><div className="panel-head"><div><h3>جدول امتیازات · {t.name}</h3><p>بر پایه نتایج مسابقات پایان‌یافته</p></div><Medal size={19}/></div><div className="table-scroll"><table className="standings-table"><thead><tr><th>تیم</th><th>ب</th><th>و</th><th>م</th><th>ش</th><th>تفاضل</th><th>امتیاز</th></tr></thead><tbody>{getStandings(t.id).map((row, index) => <tr key={row.id}><td><b>{index + 1}. {row.name}</b><small>{row.group !== '—' ? 'گروه ' + row.group : ''}</small></td><td>{row.played}</td><td>{row.won}</td><td>{row.drawn}</td><td>{row.lost}</td><td>{row.difference}</td><td className="points">{row.points}</td></tr>)}</tbody></table></div></div>)}</div>}
           {section === 'tournaments' && tournaments.length > 0 && <div className="tournament-tools panel"><div><b>ثبت تیم‌ها و قرعه‌کشی</b><p>ابتدا تیم‌های شرکت‌کننده را انتخاب کنید؛ سپس قرعه‌کشی و برنامه بازی‌ها را بسازید.</p></div><div className="team-picker">{teams.filter(t=>t.is_approved || canManageVenue(t.venue_id)).map(t=><label key={t.id}><input type="checkbox" checked={selectedTeams.includes(t.id)} onChange={e=>setSelectedTeams(old=>e.target.checked?[...old,t.id]:old.filter(id=>id!==t.id))}/>{t.name}</label>)}</div>{tournaments.map(t=><div className="draw-actions" key={t.id}><b>{t.name}</b><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>registerTournamentTeams(t)}><Users size={16}/> ثبت تیم‌های انتخاب‌شده</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,false)}><Shuffle size={16}/> قرعه‌کشی خودکار</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,true)}><ListOrdered size={16}/> قرعه‌کشی دستی</button></div>)}</div>}
           {loading ? <div className="loading-state"><RefreshCw className="spin"/> در حال دریافت اطلاعات...</div> : currentRows.length ? <div className="records-list">{currentRows.map(row=><article className="record-card" key={row.id}><div className="record-content">{renderRecord(row)}</div><div className="record-actions">{(section === 'bookings' ? row.booked_by === user?.id || canManageVenue(row.venue_id) : section === 'teams' && !row.is_approved ? row.created_by === user?.id || canManageVenue(row.venue_id) : section === 'gallery' ? canManageVenue(row.venue_id) : section === 'players' ? canManageVenue(teams.find(t=>t.id===row.team_id)?.venue_id) : section === 'venues' ? canAdminVenue(row.id) : canManageVenue(row.venue_id)) && <><button title="ویرایش" onClick={()=>openEdit(row)}><Pencil size={16}/></button><button title="حذف" onClick={()=>removeRecord(row)}><Trash2 size={16}/></button></>}</div></article>)}</div> : <div className="empty-state large-empty"><div className="empty-icon">{(() => {const Icon=icons[section];return <Icon/>})()}</div><b>هنوز اطلاعاتی ثبت نشده است</b><span>با افزودن مورد جدید، اطلاعات این بخش در سامانه نمایش داده می‌شود.</span>{allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={17}/> ثبت اولین مورد</button>}</div>}
         </>}
