@@ -45,6 +45,15 @@ jobs:
           rm -rf android
           npx cap add android
           npx cap sync android
+          mkdir -p /tmp/iq-icon
+          convert public/iq-sport-icon.svg -background none -resize 512x512 /tmp/iq-icon/icon.png
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            case "$density" in mdpi) size=48;; hdpi) size=72;; xhdpi) size=96;; xxhdpi) size=144;; xxxhdpi) size=192;; esac
+            mkdir -p "android/app/src/main/res/mipmap-$density"
+            convert /tmp/iq-icon/icon.png -resize ${size}x${size} "android/app/src/main/res/mipmap-$density/ic_launcher.png"
+            cp "android/app/src/main/res/mipmap-$density/ic_launcher.png" "android/app/src/main/res/mipmap-$density/ic_launcher_round.png"
+            convert /tmp/iq-icon/icon.png -resize ${size}x${size} "android/app/src/main/res/mipmap-$density/ic_launcher_foreground.png"
+          done
       - name: Build debug APK
         working-directory: android
         run: |
