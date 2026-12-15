@@ -356,7 +356,7 @@ export default function App() {
         const assignment = manual
           ? Object.fromEntries((entries || []).map((entry: Row) => [entry.team_id, entry.group_name || 'A']))
           : Object.fromEntries(shuffled.map((teamId, index) => [teamId, index % 2 === 0 ? 'A' : 'B']))
-        const groups = Object.entries(assignment).reduce((acc: Record<string,string[]>, [teamId, groupName]) => { (acc[groupName] ||= []).push(teamId); return acc }, {})
+        const groups = Object.entries(assignment).reduce((acc: Record<string,string[]>, [teamId, groupName]) => { const group = String(groupName); (acc[group] ||= []).push(String(teamId)); return acc }, {})
         for (const [groupName, groupIds] of Object.entries(groups)) {
           for (let i = 0; i < groupIds.length; i++) for (let j = i + 1; j < groupIds.length; j++) {
             fixtures.push({ venue_id: tournament.venue_id, tournament_id: tournament.id, home_team_id: groupIds[i], away_team_id: groupIds[j], group_name: groupName, round_name: 'مرحله گروهی', status: 'scheduled', created_by: user?.id })
