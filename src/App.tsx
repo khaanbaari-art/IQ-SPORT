@@ -171,13 +171,16 @@ export default function App() {
       { key: 'name', label: 'نام مجموعه', required: true },
       { key: 'venue_type', label: 'نوع مجموعه', type: 'select', options: [{ value: 'indoor', label: 'سالن فوتسال' }, { value: 'outdoor', label: 'زمین چمن' }, { value: 'both', label: 'هر دو' }] },
       { key: 'city', label: 'شهر / منطقه', placeholder: 'اسلام‌قلعه' },
-      { key: 'address', label: 'آدرس دقیق' }, { key: 'phone', label: 'شماره تماس' },
+      { key: 'address', label: 'آدرس دقیق' }, { key: 'manager_name', label: 'نام مدیر مجموعه' },
+      { key: 'phone', label: 'شماره تماس' }, { key: 'latitude', label: 'عرض جغرافیایی', type: 'number' },
+      { key: 'longitude', label: 'طول جغرافیایی', type: 'number' }, { key: 'map_url', label: 'لینک گوگل‌مپ' },
       { key: 'description', label: 'توضیحات', type: 'textarea', wide: true }
     ]
     if (section === 'teams') return [
       { key: 'venue_id', label: 'مجموعه ورزشی', type: 'select', options: venueOptions, required: true },
       { key: 'name', label: 'نام تیم', required: true }, { key: 'short_name', label: 'نام کوتاه' },
       { key: 'manager_name', label: 'نام سرپرست' }, { key: 'contact_phone', label: 'شماره تماس' },
+      { key: 'description', label: 'توضیحات تیم', type: 'textarea', wide: true },
       ...(editing && canManageVenue(editing.venue_id) ? [{ key: 'is_approved', label: 'وضعیت تأیید', type: 'select', options: [{ value: 'true', label: 'تأیید و انتشار' }, { value: 'false', label: 'در انتظار تأیید' }] }] : [])
     ]
     if (section === 'players') return [
@@ -427,7 +430,7 @@ export default function App() {
   const statusLabel: Record<string,string> = { scheduled:'برنامه‌ریزی‌شده', live:'زنده', completed:'پایان‌یافته', postponed:'به‌تعویق', cancelled:'لغوشده', draft:'پیش‌نویس', published:'منتشرشده', ongoing:'در جریان', pending:'در انتظار', confirmed:'تأییدشده' }
 
   const renderRecord = (row: Row): ReactNode => {
-    if (section === 'venues') return <><div className="record-main"><div className="record-logo">{row.logo_url ? <img src={row.logo_url} /> : <Building2 />}</div><div><b>{row.name}</b><span><MapPin size={13} /> {row.address || row.city || 'اسلام‌قلعه'} · {row.venue_type === 'outdoor' ? 'زمین چمن' : row.venue_type === 'both' ? 'سالن و چمن' : 'سالن فوتسال'}</span></div></div><span className="record-meta">{row.phone || 'بدون شماره'}</span></>
+    if (section === 'venues') return <><div className="record-main"><div className="record-logo">{row.logo_url ? <img src={row.logo_url} /> : <Building2 />}</div><div><b>{row.name}</b><span><MapPin size={13} /> {row.address || row.city || 'اسلام‌قلعه'} · {row.venue_type === 'outdoor' ? 'زمین چمن' : row.venue_type === 'both' ? 'سالن و چمن' : 'سالن فوتسال'} · {row.manager_name || 'بدون مدیر'}</span>{row.map_url && <a className="text-link" href={row.map_url} target="_blank" rel="noreferrer">مشاهده موقعیت روی نقشه</a>}</div></div><span className="record-meta">{row.phone || 'بدون شماره'}</span></>
     if (section === 'teams') return <><div className="record-main"><div className="record-logo">{row.logo_url ? <img src={row.logo_url} /> : <ShieldCheck />}</div><div><b>{row.name}</b><span>{venueName(row.venue_id)} · {row.manager_name || 'بدون سرپرست'}</span></div></div><span className={'pill ' + (row.is_approved ? 'good' : 'wait')}>{row.is_approved ? 'تأییدشده' : 'در انتظار تأیید'}</span></>
     if (section === 'players') return <><div className="record-main"><div className="record-logo">{row.photo_url ? <img src={row.photo_url} /> : <UserRound />}</div><div><b>{row.full_name}</b><span>{teamName(row.team_id)} · {row.position || 'بازیکن'} </span></div></div><span className="number-chip">#{row.shirt_number ?? '—'}</span></>
     if (section === 'matches') return <div className="match-record"><div className="match-team"><b>{teamName(row.home_team_id)}</b><span>میزبان</span></div><div className="score">{row.status === 'completed' || row.status === 'live' ? `${row.home_score ?? 0} : ${row.away_score ?? 0}` : 'VS'}</div><div className="match-team"><b>{teamName(row.away_team_id)}</b><span>مهمان</span></div><div className="match-info"><span><CalendarDays size={13}/>{faDate(row.kickoff_at)}</span><span className={'pill ' + (row.status === 'live' ? 'live' : '')}>{statusLabel[row.status] || row.status}</span><small>{venueName(row.venue_id)}</small></div></div>
