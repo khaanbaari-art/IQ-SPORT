@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNo
 import {
   ArrowLeft, CalendarDays, Check, Home, ImagePlus, LogOut, Menu, Moon, Pencil, Plus, Search,
   ShieldCheck, Sun, Trophy, Users, Volleyball, X, MapPin, Phone, Trash2, UserRound,
-  CalendarCheck, Building2, RefreshCw, Shuffle, ListOrdered, Camera
+  CalendarCheck, Building2, RefreshCw, Shuffle, ListOrdered, Camera, Medal
 } from 'lucide-react'
 import type { Session, User } from '@supabase/supabase-js'
 import { normalizeAfghanPhone, supabase } from './lib/supabase'
