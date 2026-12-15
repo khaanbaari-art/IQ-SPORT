@@ -8,16 +8,16 @@ import type { Session, User } from '@supabase/supabase-js'
 import { normalizeAfghanPhone, supabase } from './lib/supabase'
 
 type Row = Record<string, any>
-type Section = 'overview' | 'venues' | 'teams' | 'players' | 'matches' | 'tournaments' | 'bookings' | 'gallery'
+type Section = 'overview' | 'venues' | 'teams' | 'players' | 'matches' | 'tournaments' | 'bookings' | 'gallery' | 'members'
 type Field = { key: string; label: string; type?: string; required?: boolean; options?: { value: string; label: string }[]; placeholder?: string; wide?: boolean }
 
 const labels: Record<Section, string> = {
   overview: 'نمای کلی', venues: 'مجموعه‌های ورزشی', teams: 'تیم‌ها', players: 'بازیکنان',
-  matches: 'مسابقات', tournaments: 'لیگ‌ها و جام‌ها', bookings: 'رزرو زمین', gallery: 'گالری تصاویر'
+  matches: 'مسابقات', tournaments: 'لیگ‌ها و جام‌ها', bookings: 'رزرو زمین', gallery: 'گالری تصاویر', members: 'مدیریت دسترسی‌ها'
 }
 const icons: Record<Section, any> = {
   overview: Home, venues: Building2, teams: ShieldCheck, players: Users, matches: Volleyball,
-  tournaments: Trophy, bookings: CalendarCheck, gallery: Camera
+  tournaments: Trophy, bookings: CalendarCheck, gallery: Camera, members: Users
 }
 const tableFor: Partial<Record<Section, string>> = {
   venues: 'venues', teams: 'teams', players: 'players', matches: 'matches',
@@ -45,6 +45,7 @@ export default function App() {
   const [section, setSection] = useState<Section>('overview')
   const [data, setData] = useState<Record<string, Row[]>>({})
   const [memberships, setMemberships] = useState<Row[]>([])
+  const [profiles, setProfiles] = useState<Row[]>([])
   const [loading, setLoading] = useState(false)
   const [modal, setModal] = useState(false)
   const [editing, setEditing] = useState<Row | null>(null)
@@ -90,7 +91,13 @@ export default function App() {
       if (created.error) console.error('profile creation', created.error)
     }
     setProfile(currentProfile)
-    const [v, t, p, tr, ma, b, g, vm, tt] = await Promise.all([
+    const membershipRequest = currentProfile?.role === 'super_admin'
+      ? supabase.from('venue_members').select('*')
+      : supabase.from('venue_members').select('*').eq('user_id', currentUser.id)
+    const profileRequest = currentProfile?.role === 'super_admin'
+      ? supabase.from('profiles').select('id,full_name,phone,role').order('full_name')
+      : supabase.from('profiles').select('id,full_name,phone,role').eq('id', currentUser.id)
+    const [v, t, p, tr, ma, b, g, vm, tt, pr] = await Promise.all([
       supabase.from('venues').select('*').order('created_at', { ascending: false }),
       supabase.from('teams').select('*').order('created_at', { ascending: false }),
       supabase.from('players').select('*').order('created_at', { ascending: false }),
@@ -98,14 +105,16 @@ export default function App() {
       supabase.from('matches').select('*').order('kickoff_at', { ascending: true }),
       supabase.from('venue_bookings').select('*').order('starts_at', { ascending: true }),
       supabase.from('gallery_items').select('*').order('created_at', { ascending: false }),
-      supabase.from('venue_members').select('*').eq('user_id', currentUser.id),
-      supabase.from('tournament_teams').select('*').order('registered_at', { ascending: true })
+      membershipRequest,
+      supabase.from('tournament_teams').select('*').order('registered_at', { ascending: true }),
+      profileRequest
     ])
     setData({
       venues: v.data || [], teams: t.data || [], players: p.data || [],
       tournaments: tr.data || [], matches: ma.data || [], venue_bookings: b.data || [], gallery_items: g.data || [], tournament_teams: tt.data || []
     })
     setMemberships(vm.data || [])
+    setProfiles(pr.data || [])
     setLoading(false)
   }, [])
 
@@ -203,6 +212,11 @@ export default function App() {
       { key: 'ends_at', label: 'پایان', type: 'datetime-local', required: true },
       { key: 'notes', label: 'توضیحات', type: 'textarea', wide: true }
     ]
+    if (section === 'members') return [
+      { key: 'venue_id', label: 'مجموعه ورزشی', type: 'select', options: venueOptions, required: true },
+      { key: 'user_id', label: 'کاربر', type: 'select', options: profiles.map(p => ({ value: p.id, label: (p.full_name || 'بدون نام') + (p.phone ? ' · ' + p.phone : '') })), required: true },
+      { key: 'role', label: 'سطح دسترسی', type: 'select', options: [{ value: 'owner', label: 'مالک مجموعه' }, { value: 'admin', label: 'مدیر مجموعه' }, { value: 'organizer', label: 'مسئول برگزاری تورنمنت' }, { value: 'staff', label: 'کارمند / ثبت مسابقه' }] }
+    ]
     if (section === 'gallery') return [
       { key: 'venue_id', label: 'مجموعه', type: 'select', options: venueOptions, required: true },
       { key: 'match_id', label: 'مسابقه (اختیاری)', type: 'select', options: [{ value: '', label: 'بدون مسابقه' }, ...matches.map(m => ({ value: m.id, label: matchTitle(m, teams) }))] },
@@ -210,7 +224,7 @@ export default function App() {
       { key: 'caption', label: 'شرح تصویر' }
     ]
     return []
-  }, [section, venues, teams, tournaments, matches, editing, profile, memberships])
+  }, [section, venues, teams, tournaments, matches, editing, profile, memberships, profiles])
 
   function matchTitle(m: Row, allTeams: Row[]) {
     const home = allTeams.find(t => t.id === m.home_team_id)?.name || 'تیم میزبان'
@@ -373,6 +387,7 @@ export default function App() {
     : section === 'tournaments' || section === 'matches' ? venues.some(v => canManageVenue(v.id))
     : section === 'bookings' ? !!user
     : section === 'gallery' ? venues.some(v => canManageVenue(v.id))
+    : section === 'members' ? isSuper || venues.some(v => canAdminVenue(v.id))
     : false
 
   function openSection(next: Section) { setSection(next); setSearch(''); setMobileNav(false); setNotice('') }
@@ -401,9 +416,10 @@ export default function App() {
     </div></section>
   </main>
 
-  const sideNav: Section[] = ['overview','venues','teams','players','matches','tournaments','bookings','gallery']
+  const sideNav: Section[] = ['overview','venues','teams','players','matches','tournaments','bookings','gallery', ...(isSuper || memberships.some(m => ['owner','admin'].includes(m.role)) ? ['members' as Section] : [])]
   const count = (key: string) => (data[key] || []).length
   const venueName = (id: string) => venues.find(v => v.id === id)?.name || 'مجموعه'
+  const profileName = (id: string) => profiles.find(p => p.id === id)?.full_name || 'کاربر'
   const teamName = (id: string) => teams.find(t => t.id === id)?.name || 'تیم'
   const statusLabel: Record<string,string> = { scheduled:'برنامه‌ریزی‌شده', live:'زنده', completed:'پایان‌یافته', postponed:'به‌تعویق', cancelled:'لغوشده', draft:'پیش‌نویس', published:'منتشرشده', ongoing:'در جریان', pending:'در انتظار', confirmed:'تأییدشده' }
 
@@ -413,6 +429,7 @@ export default function App() {
     if (section === 'players') return <><div className="record-main"><div className="record-logo">{row.photo_url ? <img src={row.photo_url} /> : <UserRound />}</div><div><b>{row.full_name}</b><span>{teamName(row.team_id)} · {row.position || 'بازیکن'} </span></div></div><span className="number-chip">#{row.shirt_number ?? '—'}</span></>
     if (section === 'matches') return <div className="match-record"><div className="match-team"><b>{teamName(row.home_team_id)}</b><span>میزبان</span></div><div className="score">{row.status === 'completed' || row.status === 'live' ? `${row.home_score ?? 0} : ${row.away_score ?? 0}` : 'VS'}</div><div className="match-team"><b>{teamName(row.away_team_id)}</b><span>مهمان</span></div><div className="match-info"><span><CalendarDays size={13}/>{faDate(row.kickoff_at)}</span><span className={'pill ' + (row.status === 'live' ? 'live' : '')}>{statusLabel[row.status] || row.status}</span><small>{venueName(row.venue_id)}</small></div></div>
     if (section === 'tournaments') return <><div className="record-main"><div className="record-logo trophy"><Trophy /></div><div><b>{row.name}</b><span>{venueName(row.venue_id)} · {row.tournament_type === 'cup' ? 'جام' : row.tournament_type === 'league' ? 'لیگ' : 'رقابت'}</span></div></div><span className="pill">{statusLabel[row.status] || row.status}</span></>
+    if (section === 'members') return <><div className="record-main"><div className="record-logo"><Users/></div><div><b>{profileName(row.user_id)}</b><span>{venueName(row.venue_id)} · {row.role === 'owner' ? 'مالک مجموعه' : row.role === 'admin' ? 'مدیر مجموعه' : row.role === 'organizer' ? 'مسئول تورنمنت' : 'کارمند'}</span></div></div><span className="pill good">فعال</span></>
     if (section === 'bookings') return <><div className="record-main"><div className="record-logo"><CalendarCheck /></div><div><b>{row.title || row.court_name}</b><span>{venueName(row.venue_id)} · {row.court_name}</span></div></div><span className="record-meta">{faDate(row.starts_at)} تا {faDate(row.ends_at)}</span></>
     return <><div className="record-main"><div className="record-logo">{row.media_url ? <img src={row.media_url} /> : <Camera />}</div><div><b>{row.caption || 'تصویر مسابقه'}</b><span>{venueName(row.venue_id)} · {row.match_id ? 'تصویر مسابقه' : 'گالری مجموعه'}</span></div></div>{row.media_url && <a href={row.media_url} target="_blank" rel="noreferrer" className="text-link">نمایش تصویر</a>}</>
   }
@@ -425,7 +442,7 @@ export default function App() {
     matches:'برنامه مسابقات، زمان برگزاری و ثبت نتیجه.',
     tournaments:'ساخت لیگ و جام، ثبت تیم‌ها و قرعه‌کشی.',
     bookings:'رزرو و مدیریت ساعت‌های استفاده از زمین.',
-    gallery:'تصاویر مسابقات و مجموعه‌های ورزشی.'
+    gallery:'تصاویر مسابقات و مجموعه‌های ورزشی.', members:'مدیران و مسئولان هر مجموعه و سطح دسترسی آن‌ها.'
   }
 
   return <main className={dark ? 'dashboard dark' : 'dashboard'}>
@@ -462,7 +479,7 @@ export default function App() {
           <div className="toolbar"><div className="search-box"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جستجو در این بخش..."/></div><span className="result-count">{currentRows.length} مورد</span></div>
           {section === 'tournaments' && tournaments.some(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)) && <div className="standings-grid">{tournaments.filter(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)).map(t => <div className="panel standings-panel" key={t.id}><div className="panel-head"><div><h3>جدول امتیازات · {t.name}</h3><p>بر پایه نتایج مسابقات پایان‌یافته</p></div><Medal size={19}/></div><div className="table-scroll"><table className="standings-table"><thead><tr><th>تیم</th><th>ب</th><th>و</th><th>م</th><th>ش</th><th>تفاضل</th><th>امتیاز</th></tr></thead><tbody>{getStandings(t.id).map((row, index) => <tr key={row.id}><td><b>{index + 1}. {row.name}</b><small>{row.group !== '—' ? 'گروه ' + row.group : ''}</small></td><td>{row.played}</td><td>{row.won}</td><td>{row.drawn}</td><td>{row.lost}</td><td>{row.difference}</td><td className="points">{row.points}</td></tr>)}</tbody></table></div></div>)}</div>}
           {section === 'tournaments' && tournaments.length > 0 && <div className="tournament-tools panel"><div><b>ثبت تیم‌ها و قرعه‌کشی</b><p>ابتدا تیم‌های شرکت‌کننده را انتخاب کنید؛ سپس قرعه‌کشی و برنامه بازی‌ها را بسازید.</p></div><div className="team-picker">{teams.filter(t=>t.is_approved || canManageVenue(t.venue_id)).map(t=><label key={t.id}><input type="checkbox" checked={selectedTeams.includes(t.id)} onChange={e=>setSelectedTeams(old=>e.target.checked?[...old,t.id]:old.filter(id=>id!==t.id))}/>{t.name}</label>)}</div>{tournaments.map(t=><div className="draw-actions" key={t.id}><b>{t.name}</b><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>registerTournamentTeams(t)}><Users size={16}/> ثبت تیم‌های انتخاب‌شده</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,false)}><Shuffle size={16}/> قرعه‌کشی خودکار</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,true)}><ListOrdered size={16}/> قرعه‌کشی دستی</button></div>)}</div>}
-          {loading ? <div className="loading-state"><RefreshCw className="spin"/> در حال دریافت اطلاعات...</div> : currentRows.length ? <div className="records-list">{currentRows.map(row=><article className="record-card" key={row.id}><div className="record-content">{renderRecord(row)}</div><div className="record-actions">{(section === 'bookings' ? row.booked_by === user?.id || canManageVenue(row.venue_id) : section === 'teams' && !row.is_approved ? row.created_by === user?.id || canManageVenue(row.venue_id) : section === 'gallery' ? canManageVenue(row.venue_id) : section === 'players' ? canManageVenue(teams.find(t=>t.id===row.team_id)?.venue_id) : section === 'venues' ? canAdminVenue(row.id) : canManageVenue(row.venue_id)) && <><button title="ویرایش" onClick={()=>openEdit(row)}><Pencil size={16}/></button><button title="حذف" onClick={()=>removeRecord(row)}><Trash2 size={16}/></button></>}</div></article>)}</div> : <div className="empty-state large-empty"><div className="empty-icon">{(() => {const Icon=icons[section];return <Icon/>})()}</div><b>هنوز اطلاعاتی ثبت نشده است</b><span>با افزودن مورد جدید، اطلاعات این بخش در سامانه نمایش داده می‌شود.</span>{allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={17}/> ثبت اولین مورد</button>}</div>}
+          {loading ? <div className="loading-state"><RefreshCw className="spin"/> در حال دریافت اطلاعات...</div> : currentRows.length ? <div className="records-list">{currentRows.map(row=><article className="record-card" key={row.id}><div className="record-content">{renderRecord(row)}</div><div className="record-actions">{(section === 'bookings' ? row.booked_by === user?.id || canManageVenue(row.venue_id) : section === 'teams' && !row.is_approved ? row.created_by === user?.id || canManageVenue(row.venue_id) : section === 'gallery' ? canManageVenue(row.venue_id) : section === 'players' ? canManageVenue(teams.find(t=>t.id===row.team_id)?.venue_id) : section === 'venues' ? canAdminVenue(row.id) : section === 'members' ? canAdminVenue(row.venue_id) : canManageVenue(row.venue_id)) && <><button title="ویرایش" onClick={()=>openEdit(row)}><Pencil size={16}/></button><button title="حذف" onClick={()=>removeRecord(row)}><Trash2 size={16}/></button></>}</div></article>)}</div> : <div className="empty-state large-empty"><div className="empty-icon">{(() => {const Icon=icons[section];return <Icon/>})()}</div><b>هنوز اطلاعاتی ثبت نشده است</b><span>با افزودن مورد جدید، اطلاعات این بخش در سامانه نمایش داده می‌شود.</span>{allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={17}/> ثبت اولین مورد</button>}</div>}
         </>}
       </div>
     </section>
