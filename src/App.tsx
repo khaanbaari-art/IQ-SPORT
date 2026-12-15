@@ -111,7 +111,7 @@ export default function App() {
     ])
     setData({
       venues: v.data || [], teams: t.data || [], players: p.data || [],
-      tournaments: tr.data || [], matches: ma.data || [], venue_bookings: b.data || [], gallery_items: g.data || [], tournament_teams: tt.data || []
+      tournaments: tr.data || [], matches: ma.data || [], venue_bookings: b.data || [], gallery_items: g.data || [], tournament_teams: tt.data || [], venue_members: vm.data || []
     })
     setMemberships(vm.data || [])
     setProfiles(pr.data || [])
@@ -387,7 +387,7 @@ export default function App() {
     : section === 'tournaments' || section === 'matches' ? venues.some(v => canManageVenue(v.id))
     : section === 'bookings' ? !!user
     : section === 'gallery' ? venues.some(v => canManageVenue(v.id))
-    : section === 'members' ? isSuper || venues.some(v => canAdminVenue(v.id))
+    : section === 'members' ? isSuper
     : false
 
   function openSection(next: Section) { setSection(next); setSearch(''); setMobileNav(false); setNotice('') }
@@ -416,7 +416,7 @@ export default function App() {
     </div></section>
   </main>
 
-  const sideNav: Section[] = ['overview','venues','teams','players','matches','tournaments','bookings','gallery', ...(isSuper || memberships.some(m => ['owner','admin'].includes(m.role)) ? ['members' as Section] : [])]
+  const sideNav: Section[] = ['overview','venues','teams','players','matches','tournaments','bookings','gallery', ...(isSuper ? ['members' as Section] : [])]
   const count = (key: string) => (data[key] || []).length
   const venueName = (id: string) => venues.find(v => v.id === id)?.name || 'مجموعه'
   const profileName = (id: string) => profiles.find(p => p.id === id)?.full_name || 'کاربر'
