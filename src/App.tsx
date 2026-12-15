@@ -2,22 +2,22 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNo
 import {
   ArrowLeft, CalendarDays, Check, Home, ImagePlus, LogOut, Menu, Moon, Pencil, Plus, Search,
   ShieldCheck, Sun, Trophy, Users, Volleyball, X, MapPin, Phone, Trash2, UserRound,
-  CalendarCheck, Building2, RefreshCw, Shuffle, ListOrdered, Camera, Medal
+  CalendarCheck, Building2, RefreshCw, Shuffle, ListOrdered, Camera, Medal, Settings, MessageCircle, ExternalLink
 } from 'lucide-react'
 import type { Session, User } from '@supabase/supabase-js'
 import { normalizeAfghanPhone, supabase } from './lib/supabase'
 
 type Row = Record<string, any>
-type Section = 'overview' | 'venues' | 'teams' | 'players' | 'matches' | 'tournaments' | 'bookings' | 'gallery' | 'members'
+type Section = 'overview' | 'venues' | 'teams' | 'players' | 'matches' | 'tournaments' | 'bookings' | 'gallery' | 'members' | 'settings'
 type Field = { key: string; label: string; type?: string; required?: boolean; options?: { value: string; label: string }[]; placeholder?: string; wide?: boolean }
 
 const labels: Record<Section, string> = {
   overview: 'نمای کلی', venues: 'مجموعه‌های ورزشی', teams: 'تیم‌ها', players: 'بازیکنان',
-  matches: 'مسابقات', tournaments: 'لیگ‌ها و جام‌ها', bookings: 'رزرو زمین', gallery: 'گالری تصاویر', members: 'مدیریت دسترسی‌ها'
+  matches: 'مسابقات', tournaments: 'لیگ‌ها و جام‌ها', bookings: 'رزرو زمین', gallery: 'گالری تصاویر', members: 'مدیریت دسترسی‌ها', settings: 'تنظیمات'
 }
 const icons: Record<Section, any> = {
   overview: Home, venues: Building2, teams: ShieldCheck, players: Users, matches: Volleyball,
-  tournaments: Trophy, bookings: CalendarCheck, gallery: Camera, members: Users
+  tournaments: Trophy, bookings: CalendarCheck, gallery: Camera, members: Users, settings: Settings
 }
 const tableFor: Partial<Record<Section, string>> = {
   venues: 'venues', teams: 'teams', players: 'players', matches: 'matches',
@@ -402,12 +402,12 @@ export default function App() {
 
   if (!session) return <main className="auth-layout">
     <section className="visual-panel">
-      <div className="visual-brand"><div className="brand-mark large"><Trophy size={31} /></div><div><b>IQ SPORT</b><span>ISLAM QALA</span></div></div>
+      <div className="visual-brand"><div className="auth-logo-orbit"><img src="/iq-sport-icon.svg" alt="نشان IQ SPORT" /></div><div><b>IQ SPORT</b><span>ISLAM QALA</span></div></div>
       <div className="visual-copy"><span className="eyebrow">سامانه هوشمند ورزش</span><h1>بازی‌ها را<br /><em>حرفه‌ای مدیریت کن.</em></h1><p>از برنامه مسابقات تا جدول لیگ و آمار تیم‌ها؛ همه‌چیز در یک جایگاه.</p></div>
       <div className="visual-foot"><ShieldCheck size={17} /> دسترسی امن و جداگانه برای هر حساب</div>
     </section>
     <section className="form-panel"><div className="form-wrap">
-      <div className="mobile-brand"><div className="brand-mark"><Trophy /></div><b>IQ SPORT</b></div>
+      <div className="mobile-brand"><div className="auth-logo-orbit small"><img src="/iq-sport-icon.svg" alt="نشان IQ SPORT" /></div><b>IQ SPORT</b></div>
       <span className="eyebrow">به خانواده فوتبال اسلام‌قلعه بپیوندید</span>
       <h2>{mode === 'login' ? 'خوش آمدید' : 'ساخت حساب جدید'}</h2>
       <p className="form-sub">{mode === 'login' ? 'برای ادامه، وارد حساب خود شوید.' : 'اطلاعات خود را برای ایجاد حساب وارد کنید.'}</p>
@@ -425,7 +425,7 @@ export default function App() {
     </div></section>
   </main>
 
-  const sideNav: Section[] = ['overview','venues','teams','players','matches','tournaments','bookings','gallery', ...(isSuper ? ['members' as Section] : [])]
+  const sideNav: Section[] = ['overview','venues','teams','players','matches','tournaments','bookings','gallery', ...(isSuper ? ['members' as Section] : []), 'settings']
   const count = (key: string) => (data[key] || []).length
   const venueName = (id: string) => venues.find(v => v.id === id)?.name || 'مجموعه'
   const profileName = (id: string) => profiles.find(p => p.id === id)?.full_name || 'کاربر'
@@ -451,12 +451,12 @@ export default function App() {
     matches:'برنامه مسابقات، زمان برگزاری و ثبت نتیجه.',
     tournaments:'ساخت لیگ و جام، ثبت تیم‌ها و قرعه‌کشی.',
     bookings:'رزرو و مدیریت ساعت‌های استفاده از زمین.',
-    gallery:'تصاویر مسابقات و مجموعه‌های ورزشی.', members:'مدیران و مسئولان هر مجموعه و سطح دسترسی آن‌ها.'
+    gallery:'تصاویر مسابقات و مجموعه‌های ورزشی.', members:'مدیران و مسئولان هر مجموعه و سطح دسترسی آن‌ها.', settings:'تنظیمات سامانه و راه‌های ارتباط با پشتیبانی.'
   }
 
   return <main className={dark ? 'dashboard dark' : 'dashboard'}>
     <aside className={'sidebar ' + (mobileNav ? 'open' : '')}>
-      <div className="side-brand"><div className="brand-mark"><Trophy size={23}/></div><div><b>IQ SPORT</b><small>ISLAM QALA</small></div><button className="close-nav" onClick={() => setMobileNav(false)}><X/></button></div>
+      <div className="side-brand"><div className="side-logo"><img src="/iq-sport-icon.svg" alt="IQ SPORT"/></div><div><b>IQ SPORT</b><small>ISLAM QALA</small></div><button className="close-nav" onClick={() => setMobileNav(false)}><X/></button></div>
       <div className="side-caption">مدیریت سامانه</div>
       <nav>{sideNav.map(key => { const Icon = icons[key]; return <button key={key} className={section === key ? 'nav-item active' : 'nav-item'} onClick={() => openSection(key)}><Icon size={19}/><span>{labels[key]}</span>{key === 'teams' && <small>{count('teams')}</small>}</button> })}</nav>
       <div className="side-bottom"><div className="user-mini"><div className="avatar">{(profile?.full_name || 'ک').slice(0,1)}</div><div><b>{profile?.full_name || 'کاربر'}</b><small>{isSuper ? 'مدیر کل سامانه' : 'حساب کاربری'}</small></div></div><button className="side-logout" onClick={() => supabase?.auth.signOut()}><LogOut size={17}/> خروج از حساب</button></div>
@@ -468,7 +468,7 @@ export default function App() {
         {notice && <div className="toast-note"><Check size={16}/>{notice}<button onClick={() => setNotice('')}><X size={15}/></button></div>}
         <div className="page-heading"><div><span className="eyebrow">سامانه هوشمند فوتبال اسلام‌قلعه</span><h1>{labels[section]}</h1><p>{sectionSubtitle[section]}</p></div>{section !== 'overview' && allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={18}/> ثبت مورد جدید</button>}</div>
 
-        {section === 'overview' ? <>
+        {section === 'settings' ? <div className="settings-grid"><article className="settings-card"><div className="settings-icon"><MessageCircle size={25}/></div><div><h3>ارتباط با سازنده</h3><p>برای پشتیبانی، پیشنهادها و گزارش مشکلات مستقیماً در واتساپ پیام بفرستید.</p><b className="settings-phone" dir="ltr">0791884210</b><a className="whatsapp-link" href="https://wa.me/93791884210" target="_blank" rel="noreferrer">گفت‌وگو در واتساپ <ExternalLink size={16}/></a></div></article><article className="settings-card"><div className="settings-icon"><ShieldCheck size={25}/></div><div><h3>امنیت حساب</h3><p>ورود و ثبت‌نام با ایمیل و رمز عبور انجام می‌شود. شماره تماس در زمان ثبت‌نام اختیاری است.</p></div></article></div> : section === 'overview' ? <>
           <div className="welcome-banner"><div><span>خوش آمدید، {profile?.full_name || 'ورزش‌دوست'}</span><h2>فوتبال اسلام‌قلعه،<br/><em>یک‌جا و هوشمند</em></h2><p>مسابقات، مجموعه‌ها و رقابت‌های ورزشی را از یک مرکز مدیریت کنید.</p></div><div className="banner-ball"><Volleyball size={96}/></div></div>
           <div className="stat-grid">
             <div className="stat-card"><div className="stat-icon gold"><Building2/></div><span>مجموعه‌های ورزشی</span><b>{count('venues')}</b><small>سالن و زمین چمن</small></div>
