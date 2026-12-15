@@ -1,14 +1,20 @@
 # IQ SPORT
 
-Android sports platform for Islam Qala.
+سامانه هوشمند مدیریت فوتبال اسلام‌قلعه.
 
-## Launcher icon resources
+## فناوری
+- React + TypeScript + Vite
+- Supabase Auth / PostgreSQL / Storage
+- رابط فارسی و راست‌چین، واکنش‌گرا برای موبایل و دسکتاپ
+- آماده‌سازی برای بسته‌بندی اندروید با Capacitor در مرحله بعد
 
-Android launcher icon resources are prepared under `android/app/src/main/res/`:
+## راه‌اندازی
+1. `npm install`
+2. فایل `.env.example` را به `.env` تبدیل کنید.
+3. مقدار `VITE_SUPABASE_URL` و `VITE_SUPABASE_PUBLISHABLE_KEY` را از پروژه IQ-SPORT تنظیم کنید.
+4. `npm run dev`
 
-- `mipmap-anydpi-v26/ic_launcher.xml` — adaptive icon for Android 8.0 and newer.
-- `mipmap-anydpi/ic_launcher.xml` — vector fallback for older Android versions.
-- `drawable/ic_launcher_foreground.xml` — shared IQ + football foreground artwork.
-- `values/ic_launcher_background.xml` — dark green adaptive-icon background.
+## ورود
+نسخه آغازین از شماره افغانستان و رمز عبور استفاده می‌کند. برای فعال‌شدن این روش در Supabase باید Phone provider روشن و تأیید شماره در مرحله ثبت‌نام خاموش باشد. تا زمانی که تنظیمات Auth بررسی نشده، ثبت‌نام واقعی ممکن است در سرور رد شود. پیامک OTP در این مرحله استفاده نمی‌شود.
 
-When the Android application scaffold is added, set the application manifest to `android:icon="@mipmap/ic_launcher"` (and optionally `android:roundIcon="@mipmap/ic_launcher"`).
+هرگز کلید secret یا service_role را در برنامه موبایل یا متغیرهای VITE قرار ندهید.
