@@ -104,6 +104,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem('iq-icons', iconStyle) }, [iconStyle])
   useEffect(() => { localStorage.setItem('iq-language', language) }, [language])
   useEffect(() => { document.documentElement.lang = english ? 'en' : 'fa'; document.documentElement.dir = english ? 'ltr' : 'rtl' }, [english])
+  useEffect(() => { document.title = english ? 'IQ SPORT | Islam Qala Football' : 'IQ SPORT | فوتبال اسلام‌قلعه' }, [english])
   const isSuper = profile?.role === 'super_admin'
   const canManageVenue = (venueId?: string) => !!venueId && (isSuper || memberships.some(m => m.venue_id === venueId && ['owner', 'admin', 'organizer', 'staff'].includes(m.role)))
   const canAdminVenue = (venueId?: string) => !!venueId && (isSuper || memberships.some(m => m.venue_id === venueId && ['owner', 'admin'].includes(m.role)))
