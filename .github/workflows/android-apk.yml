@@ -11,6 +11,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'capacitor.config.ts'
+      - 'public/iq-sport-icon.png'
       - '.github/workflows/android-apk.yml'
 
 jobs:
@@ -48,11 +49,13 @@ jobs:
           npx cap add android
           npx cap sync android
           sudo apt-get update
-          sudo apt-get install -y librsvg2-bin
+          sudo apt-get install -y imagemagick
+          curl -L --fail --silent --show-error "https://github.com/user-attachments/assets/c641fdd9-36d0-4b61-ac39-ee9c5ad638a0" -o public/iq-sport-icon.png
+          identify public/iq-sport-icon.png
           for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
             case "$density" in mdpi) size=48;; hdpi) size=72;; xhdpi) size=96;; xxhdpi) size=144;; xxxhdpi) size=192;; esac
             mkdir -p "android/app/src/main/res/mipmap-$density"
-            rsvg-convert --width ${size} --height ${size} public/iq-sport-icon.svg -o "android/app/src/main/res/mipmap-$density/ic_launcher.png"
+            magick public/iq-sport-icon.png -filter Lanczos -resize ${size}x${size}! "android/app/src/main/res/mipmap-$density/ic_launcher.png"
             cp "android/app/src/main/res/mipmap-$density/ic_launcher.png" "android/app/src/main/res/mipmap-$density/ic_launcher_round.png"
             cp "android/app/src/main/res/mipmap-$density/ic_launcher.png" "android/app/src/main/res/mipmap-$density/ic_launcher_foreground.png"
           done
