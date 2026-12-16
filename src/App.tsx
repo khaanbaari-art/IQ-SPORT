@@ -45,7 +45,7 @@ const icons: Record<Section, any> = {
 }
 const tableFor: Partial<Record<Section, string>> = {
   venues: 'venues', teams: 'teams', players: 'players', matches: 'matches',
-  tournaments: 'tournaments', bookings: 'venue_bookings', gallery: 'gallery_items'
+  tournaments: 'tournaments', bookings: 'venue_bookings', gallery: 'gallery_items', members: 'venue_members'
 }
 const faDate = (value?: string, language: string = 'fa') => value ? new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'fa-IR-u-ca-persian', { dateStyle: 'medium', timeStyle: value.includes('T') ? 'short' : undefined }).format(new Date(value)) : '—'
 const toLocalInput = (value?: string) => value ? new Date(value).toISOString().slice(0, 16) : ''
