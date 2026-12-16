@@ -42,7 +42,7 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Download official app icon
-        run: curl -L --fail --silent --show-error "https://github.com/user-attachments/assets/c641fdd9-36d0-4b61-ac39-ee9c5ad638a0" -o public/iq-sport-icon.png
+        run: curl -L --fail --silent --show-error "https://d2ol7oe51mr4n9.cloudfront.net/user_3NJTM0MhMXUNSjuZL3Svjk5xM8e/d9fdc708-5583-420c-8c67-9526cebfbf12.png" -o public/iq-sport-icon.png
       - name: Build web app
         run: npm run build
       - name: Generate native Android project
