@@ -3,11 +3,12 @@ name: IQ SPORT Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/iq-sport-design-settings-i18n]
     paths:
       - 'src/**'
       - 'index.html'
       - 'package.json'
+      - 'package-lock.json'
       - 'capacitor.config.ts'
       - '.github/workflows/android-apk.yml'
 
