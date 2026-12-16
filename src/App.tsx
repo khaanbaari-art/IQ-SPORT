@@ -32,7 +32,7 @@ function Localized({enabled, children}:{enabled:boolean;children:ReactNode}) {
       const value = englishText[key]
       return value ? node.replace(key, value) : node
     }
-    if (Array.isArray(node)) return node.map((item, index) => <span key={index}>{walk(item)}</span>)
+    if (Array.isArray(node)) return node.map(item => walk(item))
     if (isValidElement(node)) {
       const props: Record<string, any> = { ...(node.props as any) }
       for (const key of ['title','placeholder','aria-label']) if (typeof props[key] === 'string') props[key] = englishText[props[key]] || props[key]
@@ -52,7 +52,7 @@ const tableFor: Partial<Record<Section, string>> = {
   venues: 'venues', teams: 'teams', players: 'players', matches: 'matches',
   tournaments: 'tournaments', bookings: 'venue_bookings', gallery: 'gallery_items'
 }
-const faDate = (value?: string) => value ? new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium', timeStyle: value.includes('T') ? 'short' : undefined }).format(new Date(value)) : '—'
+const faDate = (value?: string, language: string = 'fa') => value ? new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'fa-IR-u-ca-persian', { dateStyle: 'medium', timeStyle: value.includes('T') ? 'short' : undefined }).format(new Date(value)) : '—'
 const toLocalInput = (value?: string) => value ? new Date(value).toISOString().slice(0, 16) : ''
 const prettyError = (error: any) => {
   const message = error?.message || 'خطایی رخ داد. دوباره تلاش کنید.'
@@ -485,10 +485,10 @@ export default function App() {
     if (section === 'venues') return <><div className="record-main"><div className="record-logo">{row.logo_url ? <img src={row.logo_url} /> : <Building2 />}</div><div><b>{row.name}</b><span><MapPin size={13} /> {row.address || row.city || 'اسلام‌قلعه'} · {row.venue_type === 'outdoor' ? 'زمین چمن' : row.venue_type === 'both' ? 'سالن و چمن' : 'سالن فوتسال'} · {row.manager_name || 'بدون مدیر'}</span>{row.map_url && <a className="text-link" href={row.map_url} target="_blank" rel="noreferrer">مشاهده موقعیت روی نقشه</a>}</div></div><span className="record-meta">{row.phone || 'بدون شماره'}</span></>
     if (section === 'teams') return <><div className="record-main"><div className="record-logo">{row.logo_url ? <img src={row.logo_url} /> : <ShieldCheck />}</div><div><b>{row.name}</b><span>{venueName(row.venue_id)} · {row.manager_name || 'بدون سرپرست'}</span></div></div><span className={'pill ' + (row.is_approved ? 'good' : 'wait')}>{row.is_approved ? 'تأییدشده' : 'در انتظار تأیید'}</span></>
     if (section === 'players') return <><div className="record-main"><div className="record-logo">{row.photo_url ? <img src={row.photo_url} /> : <UserRound />}</div><div><b>{row.full_name}</b><span>{teamName(row.team_id)} · {row.position || 'بازیکن'} </span></div></div><span className="number-chip">#{row.shirt_number ?? '—'}</span></>
-    if (section === 'matches') return <div className="match-record"><div className="match-team"><b>{teamName(row.home_team_id)}</b><span>میزبان</span></div><div className="score">{row.status === 'completed' || row.status === 'live' ? `${row.home_score ?? 0} : ${row.away_score ?? 0}` : 'VS'}</div><div className="match-team"><b>{teamName(row.away_team_id)}</b><span>مهمان</span></div><div className="match-info"><span><CalendarDays size={13}/>{faDate(row.kickoff_at)}</span><span className={'pill ' + (row.status === 'live' ? 'live' : '')}>{statusLabel[row.status] || row.status}</span><small>{venueName(row.venue_id)}</small></div></div>
+    if (section === 'matches') return <div className="match-record"><div className="match-team"><b>{teamName(row.home_team_id)}</b><span>میزبان</span></div><div className="score">{row.status === 'completed' || row.status === 'live' ? `${row.home_score ?? 0} : ${row.away_score ?? 0}` : 'VS'}</div><div className="match-team"><b>{teamName(row.away_team_id)}</b><span>مهمان</span></div><div className="match-info"><span><CalendarDays size={13}/>{faDate(row.kickoff_at, language)}</span><span className={'pill ' + (row.status === 'live' ? 'live' : '')}>{statusLabel[row.status] || row.status}</span><small>{venueName(row.venue_id)}</small></div></div>
     if (section === 'tournaments') return <><div className="record-main"><div className="record-logo trophy"><Trophy /></div><div><b>{row.name}</b><span>{venueName(row.venue_id)} · {row.tournament_type === 'cup' ? 'جام' : row.tournament_type === 'league' ? 'لیگ' : 'رقابت'}</span></div></div><span className="pill">{statusLabel[row.status] || row.status}</span></>
     if (section === 'members') return <><div className="record-main"><div className="record-logo"><Users/></div><div><b>{profileName(row.user_id)}</b><span>{venueName(row.venue_id)} · {row.role === 'owner' ? 'مالک مجموعه' : row.role === 'admin' ? 'مدیر مجموعه' : row.role === 'organizer' ? 'مسئول تورنمنت' : 'کارمند'}</span></div></div><span className="pill good">فعال</span></>
-    if (section === 'bookings') return <><div className="record-main"><div className="record-logo"><CalendarCheck /></div><div><b>{row.title || row.court_name}</b><span>{venueName(row.venue_id)} · {row.court_name}</span></div></div><span className="record-meta">{faDate(row.starts_at)} تا {faDate(row.ends_at)}</span></>
+    if (section === 'bookings') return <><div className="record-main"><div className="record-logo"><CalendarCheck /></div><div><b>{row.title || row.court_name}</b><span>{venueName(row.venue_id)} · {row.court_name}</span></div></div><span className="record-meta">{faDate(row.starts_at, language)} تا {faDate(row.ends_at, language)}</span></>
     return <><div className="record-main"><div className="record-logo">{row.media_url ? <img src={row.media_url} /> : <Camera />}</div><div><b>{row.caption || 'تصویر مسابقه'}</b><span>{venueName(row.venue_id)} · {row.match_id ? 'تصویر مسابقه' : 'گالری مجموعه'}</span></div></div>{row.media_url && <a href={row.media_url} target="_blank" rel="noreferrer" className="text-link">نمایش تصویر</a>}</>
   }
 
