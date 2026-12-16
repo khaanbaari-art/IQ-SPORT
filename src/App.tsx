@@ -533,8 +533,8 @@ export default function App() {
           </div>}
         </div> : section === 'overview' ? <>
           <div className="venue-showcase">
-            <article className="venue-photo"><img src="https://images.pexels.com/photos/28200679/pexels-photo-28200679.jpeg?auto=compress&cs=tinysrgb&w=3840" alt="نمای هوایی زمین فوتبال چمن" loading="lazy"/><div><span>{tr('مجموعه‌های ورزشی','Sports venues')}</span><b>{tr('زمین‌های چمن فوتبال','Football pitches')}</b></div></article>
-            <article className="venue-photo"><img src="https://images.pexels.com/photos/37097046/pexels-photo-37097046.jpeg?auto=compress&cs=tinysrgb&w=3840&dpr=2" alt="مسابقه فوتسال در سالن سرپوشیده" loading="lazy"/><div><span>{tr('ورزش‌های سالنی','Indoor sports')}</span><b>{tr('سالن‌های فوتسال','Futsal halls')}</b></div></article>
+            <article className="venue-photo"><img src="https://images.unsplash.com/photo-1729843352938-0e10fbf96585?auto=format&fit=crop&fm=jpg&q=90&w=3000" alt="نمای هوایی زمین فوتبال چمن" loading="lazy"/><div><span>{tr('مجموعه‌های ورزشی','Sports venues')}</span><b>{tr('زمین‌های چمن فوتبال','Football pitches')}</b></div></article>
+            <article className="venue-photo"><img src="https://asia.schreder.com/sites/default/files/2023-09/Sports-lighting-Prince-Felipe-Pavilion-Zaragoza-Spain-Schreder-OMNISTAR-1.jpg" alt="مسابقه فوتسال در سالن سرپوشیده" loading="lazy"/><div><span>{tr('ورزش‌های سالنی','Indoor sports')}</span><b>{tr('سالن‌های فوتسال','Futsal halls')}</b></div></article>
           </div>
           <div className="stat-grid">
             <div className="stat-card"><div className="stat-icon gold"><Building2/></div><span>مجموعه‌های ورزشی</span><b>{count('venues')}</b><small>سالن و زمین چمن</small></div>
