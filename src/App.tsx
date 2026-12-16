@@ -608,23 +608,9 @@ export default function App() {
             {settingsPage === 'support' && <><div className="settings-detail-title"><MessageCircle/><div><h2>{tr('ارتباط با سازنده','Contact developer')}</h2><p>{tr('برای پشتیبانی و پیشنهادها پیام بفرستید','Send a message for support or suggestions')}</p></div></div><b className="settings-phone" dir="ltr">0791884210</b><a className="whatsapp-link" href="https://wa.me/93791884210" target="_blank" rel="noreferrer">{tr('گفت‌وگو در واتساپ','Chat on WhatsApp')} <ExternalLink size={18}/></a></>}
           </div>}
         </div> : section === 'overview' ? <>
-          <div className="venue-showcase">
-            <article className="venue-photo venue-photo-featured"><img src="https://d2ol7oe51mr4n9.cloudfront.net/user_3NJTM0MhMXUNSjuZL3Svjk5xM8e/8274a322-2da3-4022-8500-6d9f38c0e2f7.png" alt="نمای ترکیبی زمین فوتبال چمن و سالن فوتسال" loading="eager"/><div><span>{tr('زمین چمن و سالن فوتسال','Football pitch and futsal hall')}</span><b>{tr('مجموعه‌های ورزشی IQ SPORT','IQ SPORT venues')}</b></div></article>
+          <div className="home-image-only">
+            <img src="https://d2ol7oe51mr4n9.cloudfront.net/user_3NJTM0MhMXUNSjuZL3Svjk5xM8e/8274a322-2da3-4022-8500-6d9f38c0e2f7.png" alt="زمین چمن و سالن فوتسال IQ SPORT" loading="eager"/>
           </div>
-          <div className="stat-grid">
-            <div className="stat-card"><div className="stat-icon gold"><Building2/></div><span>مجموعه‌های ورزشی</span><b>{count('venues')}</b><small>سالن و زمین چمن</small></div>
-            <div className="stat-card"><div className="stat-icon blue"><ShieldCheck/></div><span>تیم‌های ثبت‌شده</span><b>{count('teams')}</b><small>{teams.filter(t=>t.is_approved).length} تیم تأییدشده</small></div>
-            <div className="stat-card"><div className="stat-icon purple"><Users/></div><span>بازیکنان</span><b>{count('players')}</b><small>در تیم‌های ثبت‌شده</small></div>
-            <div className="stat-card"><div className="stat-icon green"><Trophy/></div><span>لیگ‌ها و جام‌ها</span><b>{count('tournaments')}</b><small>رقابت‌های ورزشی</small></div>
-          </div>
-          <div className="overview-columns"><div className="panel"><div className="panel-head"><div><h3>مسابقات امروز</h3><p>فقط برنامه مسابقات همین روز</p></div><button className="text-link" onClick={() => openSection('matches')}>همه مسابقات</button></div>
-            {matches.filter(m=>(m.status==='scheduled'||m.status==='live') && isToday(m.kickoff_at)).map(m=><div className="upcoming-row" key={m.id}><div><b>{teamName(m.home_team_id)}</b><small>میزبان</small></div><strong>VS</strong><div><b>{teamName(m.away_team_id)}</b><small>مهمان</small></div><span>{faDate(m.kickoff_at)}</span></div>)}
-            {!matches.some(m=>(m.status==='scheduled'||m.status==='live') && isToday(m.kickoff_at)) && <div className="empty-state"><Volleyball/><b>هنوز مسابقه‌ای ثبت نشده است</b><span>برای امروز مسابقه‌ای ثبت نشده است.</span></div>}
-          </div><div className="panel"><div className="panel-head"><div><h3>لیگ‌ها و جام‌ها</h3><p>رقابت‌های فعال و منتشرشده</p></div><button className="text-link" onClick={() => openSection('tournaments')}>مشاهده همه</button></div>
-            {tournaments.slice(0,5).map(t=><div className="simple-row" key={t.id}><div className="record-logo trophy"><Trophy/></div><div><b>{t.name}</b><small>{venueName(t.venue_id)}</small></div><span className="pill">{statusLabel[t.status] || t.status}</span></div>)}
-            {!tournaments.length && <div className="empty-state"><Trophy/><b>تورنمنتی موجود نیست</b><span>لیگ یا جام جدید ایجاد کنید.</span></div>}
-          </div></div>
-          <div className="quick-links">{(['venues','teams','matches','tournaments'] as Section[]).map(key=>{const Icon=icons[key];return <button key={key} onClick={()=>openSection(key)}><Icon/><span>{labels[key]}</span><ArrowLeft size={16}/></button>})}</div>
         </> : <>
           <div className="toolbar"><div className="search-box"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جستجو در این بخش..."/></div><span className="result-count">{currentRows.length} مورد</span></div>
           {section === 'tournaments' && tournaments.some(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)) && <div className="standings-grid">{tournaments.filter(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)).map(t => <div className="panel standings-panel" key={t.id}><div className="panel-head"><div><h3>جدول امتیازات · {t.name}</h3><p>بر پایه نتایج مسابقات پایان‌یافته</p></div><Medal size={19}/></div><div className="table-scroll"><table className="standings-table"><thead><tr><th>تیم</th><th>ب</th><th>و</th><th>م</th><th>ش</th><th>تفاضل</th><th>امتیاز</th></tr></thead><tbody>{getStandings(t.id).map((row, index) => <tr key={row.id}><td><b>{index + 1}. {row.name}</b><small>{row.group !== '—' ? 'گروه ' + row.group : ''}</small></td><td>{row.played}</td><td>{row.won}</td><td>{row.drawn}</td><td>{row.lost}</td><td>{row.difference}</td><td className="points">{row.points}</td></tr>)}</tbody></table></div></div>)}</div>}
