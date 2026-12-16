@@ -110,6 +110,8 @@ export default function App() {
   const isSuper = profile?.role === 'super_admin'
   const canManageVenue = (venueId?: string) => !!venueId && (isSuper || memberships.some(m => m.venue_id === venueId && ['owner', 'admin', 'organizer', 'staff'].includes(m.role)))
   const canAdminVenue = (venueId?: string) => !!venueId && (isSuper || memberships.some(m => m.venue_id === venueId && ['owner', 'admin'].includes(m.role)))
+  const canManageSharedTeams = isSuper || memberships.some(m => ['owner','admin','organizer','staff'].includes(m.role))
+  const canAdminSharedTeams = isSuper || memberships.some(m => ['owner','admin'].includes(m.role))
   const venues = data.venues || []
   const teams = data.teams || []
   const matches = data.matches || []
@@ -225,11 +227,10 @@ export default function App() {
       { key: 'description', label: 'توضیحات', type: 'textarea', wide: true }
     ]
     if (section === 'teams') return [
-      { key: 'venue_id', label: 'مجموعه ورزشی', type: 'select', options: venueOptions, required: true, placeholder: 'ابتدا مجموعه را انتخاب کنید' },
       { key: 'name', label: 'نام تیم', required: true, placeholder: 'نام تیم را بنویسید' },
       { key: 'manager_name', label: 'نام سرپرست (اختیاری)', placeholder: 'نام سرپرست تیم' }, { key: 'contact_phone', label: 'شماره تماس (اختیاری)', placeholder: 'شماره تماس سرپرست' },
       { key: 'description', label: 'توضیحات (اختیاری)', type: 'textarea', wide: true },
-      ...(editing && canManageVenue(editing.venue_id) ? [{ key: 'is_approved', label: 'وضعیت تأیید', type: 'select', options: [{ value: 'true', label: 'تأیید و انتشار' }, { value: 'false', label: 'در انتظار تأیید' }] }] : [])
+      ...(editing && canAdminSharedTeams ? [{ key: 'is_approved', label: 'وضعیت تأیید', type: 'select', options: [{ value: 'true', label: 'تأیید و انتشار' }, { value: 'false', label: 'در انتظار تأیید' }] }] : [])
     ]
     if (section === 'players') return [
       { key: 'team_id', label: 'تیم', type: 'select', options: teamOptions, required: true },
@@ -328,7 +329,8 @@ export default function App() {
       if (section === 'venues') payload.created_by = user.id
       if (section === 'teams') {
         payload.created_by = editing?.created_by || user.id
-        payload.is_approved = editing ? payload.is_approved === true || payload.is_approved === 'true' : canManageVenue(payload.venue_id)
+        payload.venue_id = editing?.venue_id || null
+        payload.is_approved = editing ? (canAdminSharedTeams ? payload.is_approved === true || payload.is_approved === 'true' : !!editing.is_approved) : isSuper
       }
       if (section === 'matches') payload.created_by = user.id
       if (section === 'tournaments') { payload.created_by = user.id; if (!payload.status) payload.status = 'draft' }
@@ -354,7 +356,7 @@ export default function App() {
         if (member.error) console.warn('venue owner membership', member.error)
       }
       if (uploadFile && saved?.id && ['venues','teams','players','gallery','tournaments'].includes(section)) {
-        const venueId = section === 'venues' ? saved.id : section === 'teams' ? payload.venue_id : section === 'players' ? teams.find(t => t.id === payload.team_id)?.venue_id : payload.venue_id
+        const venueId = section === 'venues' ? saved.id : section === 'teams' ? (payload.venue_id || 'global-teams') : section === 'players' ? teams.find(t => t.id === payload.team_id)?.venue_id : payload.venue_id
         if (!venueId) throw new Error('برای بارگذاری تصویر، مجموعه ورزشی را مشخص کنید.')
         const url = await uploadMedia(uploadFile, venueId)
         const column = section === 'venues' ? 'logo_url' : section === 'teams' ? 'logo_url' : section === 'players' ? 'photo_url' : section === 'tournaments' ? 'banner_url' : 'media_url'
@@ -436,8 +438,8 @@ export default function App() {
     return Object.values(row).some(value => String(value ?? '').toLowerCase().includes(q))
   })
   const allowedCreate = section === 'venues' ? isSuper
-    : section === 'teams' ? venues.length > 0
-    : section === 'players' ? teams.some(t => canManageVenue(t.venue_id))
+    : section === 'teams' ? !!user
+    : section === 'players' ? canManageSharedTeams && teams.some(t => t.is_approved || t.created_by === user?.id)
     : section === 'tournaments' || section === 'matches' ? venues.some(v => canManageVenue(v.id))
     : section === 'bookings' ? !!user
     : section === 'gallery' ? venues.some(v => canManageVenue(v.id))
@@ -450,7 +452,7 @@ export default function App() {
 
   if (!session) return <main className="auth-layout" dir={english ? 'ltr' : 'rtl'}><Localized enabled={english}>
     <section className="visual-panel">
-      <div className="visual-brand"><div className="auth-logo-orbit"><img src="/iq-sport-icon.svg" alt="نشان IQ SPORT" /></div><div><b>IQ SPORT</b><span>ISLAM QALA</span></div></div>
+      <div className="visual-brand"><div className="auth-logo-orbit"><img src="/iq-sport-icon.png" alt="نشان IQ SPORT" /></div><div><b>IQ SPORT</b><span>ISLAM QALA</span></div></div>
       <div className="visual-copy"><span className="eyebrow">سامانه هوشمند ورزش</span><h1>بازی‌ها را<br /><em>حرفه‌ای مدیریت کن.</em></h1><p>از برنامه مسابقات تا جدول لیگ و آمار تیم‌ها؛ همه‌چیز در یک جایگاه.</p></div>
       <div className="visual-foot"><ShieldCheck size={17} /> دسترسی امن و جداگانه برای هر حساب</div>
     </section>
@@ -553,8 +555,8 @@ export default function App() {
         </> : <>
           <div className="toolbar"><div className="search-box"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جستجو در این بخش..."/></div><span className="result-count">{currentRows.length} مورد</span></div>
           {section === 'tournaments' && tournaments.some(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)) && <div className="standings-grid">{tournaments.filter(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)).map(t => <div className="panel standings-panel" key={t.id}><div className="panel-head"><div><h3>جدول امتیازات · {t.name}</h3><p>بر پایه نتایج مسابقات پایان‌یافته</p></div><Medal size={19}/></div><div className="table-scroll"><table className="standings-table"><thead><tr><th>تیم</th><th>ب</th><th>و</th><th>م</th><th>ش</th><th>تفاضل</th><th>امتیاز</th></tr></thead><tbody>{getStandings(t.id).map((row, index) => <tr key={row.id}><td><b>{index + 1}. {row.name}</b><small>{row.group !== '—' ? 'گروه ' + row.group : ''}</small></td><td>{row.played}</td><td>{row.won}</td><td>{row.drawn}</td><td>{row.lost}</td><td>{row.difference}</td><td className="points">{row.points}</td></tr>)}</tbody></table></div></div>)}</div>}
-          {section === 'tournaments' && tournaments.length > 0 && <div className="tournament-tools panel"><div><b>ثبت تیم‌ها و قرعه‌کشی</b><p>ابتدا تیم‌های شرکت‌کننده را انتخاب کنید؛ سپس قرعه‌کشی و برنامه بازی‌ها را بسازید.</p></div><div className="team-picker">{teams.filter(t=>t.is_approved || canManageVenue(t.venue_id)).map(t=><label key={t.id}><input type="checkbox" checked={selectedTeams.includes(t.id)} onChange={e=>setSelectedTeams(old=>e.target.checked?[...old,t.id]:old.filter(id=>id!==t.id))}/>{t.name}</label>)}</div>{tournaments.map(t=><div className="draw-actions" key={t.id}><b>{t.name}</b><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>registerTournamentTeams(t)}><Users size={16}/> ثبت تیم‌های انتخاب‌شده</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,false)}><Shuffle size={16}/> قرعه‌کشی خودکار</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,true)}><ListOrdered size={16}/> قرعه‌کشی دستی</button></div>)}</div>}
-          {loading ? <div className="loading-state"><RefreshCw className="spin"/> در حال دریافت اطلاعات...</div> : currentRows.length ? <div className="records-list">{currentRows.map(row=><article className="record-card" key={row.id}><div className="record-content">{renderRecord(row)}</div><div className="record-actions">{(section === 'bookings' ? row.booked_by === user?.id || canManageVenue(row.venue_id) : section === 'teams' && !row.is_approved ? row.created_by === user?.id || canManageVenue(row.venue_id) : section === 'gallery' ? canManageVenue(row.venue_id) : section === 'players' ? canManageVenue(teams.find(t=>t.id===row.team_id)?.venue_id) : section === 'venues' ? canAdminVenue(row.id) : section === 'members' ? canAdminVenue(row.venue_id) : canManageVenue(row.venue_id)) && <><button title="ویرایش" onClick={()=>openEdit(row)}><Pencil size={16}/></button><button title="حذف" onClick={()=>removeRecord(row)}><Trash2 size={16}/></button></>}</div></article>)}</div> : <div className="empty-state large-empty"><div className="empty-icon">{(() => {const Icon=icons[section];return <Icon/>})()}</div><b>هنوز اطلاعاتی ثبت نشده است</b><span>با افزودن مورد جدید، اطلاعات این بخش در سامانه نمایش داده می‌شود.</span>{allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={17}/> ثبت اولین مورد</button>}</div>}
+          {section === 'tournaments' && tournaments.length > 0 && <div className="tournament-tools panel"><div><b>ثبت تیم‌ها و قرعه‌کشی</b><p>ابتدا تیم‌های شرکت‌کننده را انتخاب کنید؛ سپس قرعه‌کشی و برنامه بازی‌ها را بسازید.</p></div><div className="team-picker">{teams.filter(t=>t.is_approved || t.created_by===user?.id || canManageSharedTeams).map(t=><label key={t.id}><input type="checkbox" checked={selectedTeams.includes(t.id)} onChange={e=>setSelectedTeams(old=>e.target.checked?[...old,t.id]:old.filter(id=>id!==t.id))}/>{t.name}</label>)}</div>{tournaments.map(t=><div className="draw-actions" key={t.id}><b>{t.name}</b><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>registerTournamentTeams(t)}><Users size={16}/> ثبت تیم‌های انتخاب‌شده</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,false)}><Shuffle size={16}/> قرعه‌کشی خودکار</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,true)}><ListOrdered size={16}/> قرعه‌کشی دستی</button></div>)}</div>}
+          {loading ? <div className="loading-state"><RefreshCw className="spin"/> در حال دریافت اطلاعات...</div> : currentRows.length ? <div className="records-list">{currentRows.map(row=><article className="record-card" key={row.id}><div className="record-content">{renderRecord(row)}</div><div className="record-actions">{(section === 'bookings' ? row.booked_by === user?.id || canManageVenue(row.venue_id) : section === 'teams' ? (row.created_by === user?.id && !row.is_approved) || canAdminSharedTeams : section === 'gallery' ? canManageVenue(row.venue_id) : section === 'players' ? canManageVenue(teams.find(t=>t.id===row.team_id)?.venue_id) : section === 'venues' ? canAdminVenue(row.id) : section === 'members' ? canAdminVenue(row.venue_id) : canManageVenue(row.venue_id)) && <><button title="ویرایش" onClick={()=>openEdit(row)}><Pencil size={16}/></button><button title="حذف" onClick={()=>removeRecord(row)}><Trash2 size={16}/></button></>}</div></article>)}</div> : <div className="empty-state large-empty"><div className="empty-icon">{(() => {const Icon=icons[section];return <Icon/>})()}</div><b>هنوز اطلاعاتی ثبت نشده است</b><span>با افزودن مورد جدید، اطلاعات این بخش در سامانه نمایش داده می‌شود.</span>{allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={17}/> ثبت اولین مورد</button>}</div>}
         </>}
       </div>
     </section>
@@ -564,7 +566,7 @@ export default function App() {
       <div className="form-grid">{fields.map(field=><label key={field.key} className={field.wide?'wide':''}>{field.label}{field.type==='textarea' ? <textarea value={form[field.key] ?? ''} onChange={e=>setField(field.key,e.target.value)} placeholder={field.placeholder || ''}/> : field.type==='select' ? <select required={field.required} value={form[field.key] ?? ''} onChange={e=>setField(field.key,e.target.value)}><option value="">{field.placeholder || 'انتخاب کنید'}</option>{field.options?.map(o=><option value={o.value} key={o.value}>{o.label}</option>)}</select> : <input required={field.required} type={field.type || 'text'} value={form[field.key] ?? ''} onChange={e=>setField(field.key,e.target.value)} placeholder={field.placeholder || ''}/>}</label>)}
         {['venues','teams','players','gallery','tournaments'].includes(section) && <label className="wide upload-field"><span>تصویر / لوگو</span><div><ImagePlus/><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setUploadFile(e.target.files?.[0] || null)}/></div>{uploadFile && <small>{uploadFile.name}</small>}</label>}
       </div>
-      {section==='teams' && !editing && <p className="form-hint">تیم‌های ثبت‌شده توسط کاربران عادی تا زمان تأیید مدیر مجموعه منتشر نمی‌شوند.</p>}
+      {section==='teams' && !editing && <p className="form-hint">تیم یک‌بار در سامانه ثبت می‌شود و پس از تأیید مدیر، تمام مجموعه‌ها می‌توانند از آن استفاده کنند.</p>}
       {formError && <div className="message">{formError}</div>}
       <div className="modal-actions"><button type="button" className="outline-btn" onClick={()=>setModal(false)}>انصراف</button><button className="primary-btn" disabled={busy}>{busy?'در حال ذخیره...':'ذخیره اطلاعات'}<Check size={17}/></button></div>
     </form></div>}
