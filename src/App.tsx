@@ -2,7 +2,7 @@ import { cloneElement, isValidElement, useCallback, useEffect, useMemo, useState
 import {
   ArrowLeft, CalendarDays, Check, Home, ImagePlus, Newspaper, LogOut, Menu, Moon, Pencil, Plus, Search,
   ShieldCheck, Sun, Trophy, Users, Volleyball, X, MapPin, Phone, Trash2, UserRound,
-  CalendarCheck, Building2, RefreshCw, Shuffle, ListOrdered, Camera, Medal, Settings, MessageCircle, ExternalLink, Palette, Languages, LayoutGrid, UserCircle, ChevronLeft, Monitor
+  CalendarCheck, Building2, RefreshCw, Shuffle, ListOrdered, Camera, Medal, Settings, MessageCircle, ExternalLink, History, Palette, Languages, LayoutGrid, UserCircle, ChevronLeft, Monitor
 } from 'lucide-react'
 import type { Session, User } from '@supabase/supabase-js'
 import { App as CapacitorApp } from '@capacitor/app'
@@ -627,7 +627,7 @@ export default function App() {
       </div>
       <div className="player-history-section"><div className="player-history-heading"><History size={18}/><h3>تاریخچه تیم‌ها و نقل‌وانتقالات</h3></div>
         {playerHistoryBusy ? <div className="loading-state"><RefreshCw className="spin"/> در حال دریافت سوابق...</div> : <div className="player-history-timeline">
-          <div className="player-history-item"><span className="player-history-dot"/><div><b>{teams.find(t=>t.id===playerHistory[0]?.from_team_id)?.name || teamName(playerProfile.team_id)}</b><small>{playerHistory.length ? 'تیم قبلی / شروع سوابق ثبت‌شده' : 'تیم فعلی یا نخستین تیم ثبت‌شده'}</small><time>{faDate(playerHistory[0]?.transferred_at || playerProfile.created_at, language)}</time></div></div>
+          <div className="player-history-item"><span className="player-history-dot"/><div><b>{teams.find(t=>t.id===playerHistory[0]?.from_team_id)?.name || teamName(playerProfile.team_id)}</b><small>{playerHistory.length ? 'تیم قبلی / شروع سوابق ثبت‌شده' : 'تیم فعلی یا نخستین تیم ثبت‌شده'}</small><time>{faDate(playerProfile.created_at, language)}</time></div></div>
           {playerHistory.map((h,i)=><div className="player-history-item" key={h.id}><span className="player-history-dot"/><div><b>{teams.find(t=>t.id===h.to_team_id)?.name || 'تیم ثبت‌شده'}</b><small>پیوستن به تیم · {teams.find(t=>t.id===h.from_team_id)?.name || 'تیم قبلی'}</small><time>{faDate(h.transferred_at, language)}</time></div></div>)}
           {!playerHistory.length && <p className="player-history-empty">هنوز انتقالی برای این بازیکن ثبت نشده است. تاریخ عضویت اولیه از زمان ثبت بازیکن نمایش داده شده است.</p>}
         </div>}
