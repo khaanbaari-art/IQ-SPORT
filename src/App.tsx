@@ -276,7 +276,7 @@ export default function App() {
       { key: 'court_name', label: 'نام زمین / سالن' }, { key: 'round_name', label: 'مرحله / هفته' },
       { key: 'status', label: 'وضعیت', type: 'select', options: [{ value: 'scheduled', label: 'برنامه‌ریزی‌شده' }, { value: 'live', label: 'زنده' }, { value: 'completed', label: 'تمام‌شده' }, { value: 'postponed', label: 'به‌تعویق‌افتاده' }, { value: 'cancelled', label: 'لغوشده' }] },
       { key: 'home_score', label: 'گل میزبان', type: 'number' }, { key: 'away_score', label: 'گل مهمان', type: 'number' },
-      { key: 'best_player_id', label: 'بهترین بازیکن مسابقه', type: 'select', options: [{value:'',label:'انتخاب بازیکن'}, ...((data.players||[]) as Row[]).map(p=>({value:p.id,label:p.full_name+' · '+teamName(p.team_id)}))] },
+      { key: 'best_player_id', label: 'بهترین بازیکن مسابقه', type: 'select', options: [{value:'',label:'انتخاب بازیکن'}, ...((data.players||[]) as Row[]).map(p=>({value:p.id,label:p.full_name+' · '+(teams.find(t=>t.id===p.team_id)?.name||'تیم')}))] },
       { key: 'notes', label: 'یادداشت', type: 'textarea', wide: true }
     ]
     if (section === 'bookings') return [
