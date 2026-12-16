@@ -99,6 +99,9 @@ export default function App() {
   const [transferBody, setTransferBody] = useState('')
   const [transferImage, setTransferImage] = useState<File | null>(null)
   const [transferBusy, setTransferBusy] = useState(false)
+  const [playerProfile, setPlayerProfile] = useState<Row | null>(null)
+  const [playerHistory, setPlayerHistory] = useState<Row[]>([])
+  const [playerHistoryBusy, setPlayerHistoryBusy] = useState(false)
 
   const user = session?.user ?? null
   useEffect(() => {
@@ -378,6 +381,18 @@ export default function App() {
     finally { setBusy(false) }
   }
 
+  async function openPlayerProfile(row: Row) {
+    setPlayerProfile(row)
+    setPlayerHistory([])
+    setPlayerHistoryBusy(true)
+    if (supabase) {
+      const { data: history, error } = await supabase.from('player_transfers').select('*').eq('player_id', row.id).order('transferred_at', { ascending: true })
+      if (!error) setPlayerHistory(history || [])
+      else setNotice(prettyError(error))
+    }
+    setPlayerHistoryBusy(false)
+  }
+
   function openTransfer(row: Row) {
     const from = teams.find(t => t.id === row.team_id)
     setTransferPlayer(row); setTransferToTeam(''); setTransferPublish(true)
@@ -522,7 +537,7 @@ export default function App() {
   const renderRecord = (row: Row): ReactNode => {
     if (section === 'venues') return <><div className="record-main"><div className="record-logo">{row.logo_url ? <img src={row.logo_url} /> : <Building2 />}</div><div><b>{row.name}</b><span><MapPin size={13} /> {row.address || row.city || 'اسلام‌قلعه'} · {row.venue_type === 'outdoor' ? 'زمین چمن' : row.venue_type === 'both' ? 'سالن و چمن' : 'سالن فوتسال'} · {row.manager_name || 'بدون مدیر'}</span>{row.map_url && <a className="text-link" href={row.map_url} target="_blank" rel="noreferrer">مشاهده موقعیت روی نقشه</a>}</div></div><span className="record-meta">{row.phone || 'بدون شماره'}</span></>
     if (section === 'teams') { const roster = (data.players || []).filter((player: Row) => player.team_id === row.id); return <><div className="team-record-main"><div className="record-main"><div className="record-logo">{row.logo_url ? <img src={row.logo_url} /> : <ShieldCheck />}</div><div><b>{row.name}</b><span>{row.venue_id ? venueName(row.venue_id) : 'تیم مشترک همه مجموعه‌ها'} · {row.manager_name || 'بدون سرپرست'}</span></div></div><div className="team-roster"><div className="team-roster-heading"><Users size={14}/><b>بازیکنان تیم</b><span>{roster.length} نفر</span></div>{roster.length ? <div className="team-roster-list">{roster.map((player: Row) => <div className="team-roster-player" key={player.id}>{player.photo_url ? <img src={player.photo_url} alt={player.full_name}/> : <UserRound size={14}/>}<span>{player.full_name}</span>{player.shirt_number !== null && player.shirt_number !== undefined && <small>#{player.shirt_number}</small>}</div>)}</div> : <small className="team-roster-empty">هنوز بازیکنی برای این تیم ثبت نشده است.</small>}</div></div><span className={'pill ' + (row.is_approved ? 'good' : 'wait')}>{row.is_approved ? 'تأییدشده' : 'در انتظار تأیید'}</span></> }
-    if (section === 'players') return <><div className="record-main"><div className="record-logo">{row.photo_url ? <img src={row.photo_url} /> : <UserRound />}</div><div><b>{row.full_name}</b><span>{row.player_code || 'کد در حال تولید'} · {teamName(row.team_id)} · {row.position || 'بازیکن'}</span></div></div><span className="number-chip">#{row.shirt_number ?? '—'}</span></>
+    if (section === 'players') return <><div className="record-main"><div className="record-logo">{row.photo_url ? <img src={row.photo_url} /> : <UserRound />}</div><div><b>{row.full_name}</b><span>{row.player_code || 'کد در حال تولید'} · {teamName(row.team_id)} · {row.position || 'بازیکن'}</span><small className="player-open-hint">مشاهده پرونده و سوابق بازیکن</small></div></div><span className="number-chip">#{row.shirt_number ?? '—'}</span></>
     if (section === 'news') return <><div className="record-main"><div className="record-logo">{row.image_url ? <img src={row.image_url} /> : <Newspaper />}</div><div><b>{row.title}</b><span>{row.category === 'player_transfer' ? 'نقل‌وانتقال بازیکن' : 'خبر ورزشی'} · {faDate(row.created_at, language)}</span><small>{row.body}</small></div></div>{row.image_url && <a className="text-link" href={row.image_url} target="_blank" rel="noreferrer">نمایش تصویر خبر</a>}</>
     if (section === 'matches') return <div className="match-record"><div className="match-team"><b>{teamName(row.home_team_id)}</b><span>میزبان</span></div><div className="score">{row.status === 'completed' || row.status === 'live' ? `${row.home_score ?? 0} : ${row.away_score ?? 0}` : 'VS'}</div><div className="match-team"><b>{teamName(row.away_team_id)}</b><span>مهمان</span></div><div className="match-info"><span><CalendarDays size={13}/>{faDate(row.kickoff_at, language)}</span><span className={'pill ' + (row.status === 'live' ? 'live' : '')}>{statusLabel[row.status] || row.status}</span><small>{venueName(row.venue_id)}</small></div></div>
     if (section === 'tournaments') return <><div className="record-main"><div className="record-logo trophy"><Trophy /></div><div><b>{row.name}</b><span>{venueName(row.venue_id)} · {row.tournament_type === 'cup' ? 'جام' : row.tournament_type === 'league' ? 'لیگ' : 'رقابت'}</span></div></div><span className="pill">{statusLabel[row.status] || row.status}</span></>
@@ -594,11 +609,31 @@ export default function App() {
           <div className="toolbar"><div className="search-box"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جستجو در این بخش..."/></div><span className="result-count">{currentRows.length} مورد</span></div>
           {section === 'tournaments' && tournaments.some(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)) && <div className="standings-grid">{tournaments.filter(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)).map(t => <div className="panel standings-panel" key={t.id}><div className="panel-head"><div><h3>جدول امتیازات · {t.name}</h3><p>بر پایه نتایج مسابقات پایان‌یافته</p></div><Medal size={19}/></div><div className="table-scroll"><table className="standings-table"><thead><tr><th>تیم</th><th>ب</th><th>و</th><th>م</th><th>ش</th><th>تفاضل</th><th>امتیاز</th></tr></thead><tbody>{getStandings(t.id).map((row, index) => <tr key={row.id}><td><b>{index + 1}. {row.name}</b><small>{row.group !== '—' ? 'گروه ' + row.group : ''}</small></td><td>{row.played}</td><td>{row.won}</td><td>{row.drawn}</td><td>{row.lost}</td><td>{row.difference}</td><td className="points">{row.points}</td></tr>)}</tbody></table></div></div>)}</div>}
           {section === 'tournaments' && tournaments.length > 0 && <div className="tournament-tools panel"><div><b>ثبت تیم‌ها و قرعه‌کشی</b><p>ابتدا تیم‌های شرکت‌کننده را انتخاب کنید؛ سپس قرعه‌کشی و برنامه بازی‌ها را بسازید.</p></div><div className="team-picker">{teams.filter(t=>t.is_approved || t.created_by===user?.id || canManageSharedTeams).map(t=><label key={t.id}><input type="checkbox" checked={selectedTeams.includes(t.id)} onChange={e=>setSelectedTeams(old=>e.target.checked?[...old,t.id]:old.filter(id=>id!==t.id))}/>{t.name}</label>)}</div>{tournaments.map(t=><div className="draw-actions" key={t.id}><b>{t.name}</b><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>registerTournamentTeams(t)}><Users size={16}/> ثبت تیم‌های انتخاب‌شده</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,false)}><Shuffle size={16}/> قرعه‌کشی خودکار</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,true)}><ListOrdered size={16}/> قرعه‌کشی دستی</button></div>)}</div>}
-          {loading ? <div className="loading-state"><RefreshCw className="spin"/> در حال دریافت اطلاعات...</div> : currentRows.length ? <div className="records-list">{currentRows.map(row=><article className="record-card" key={row.id}><div className="record-content">{renderRecord(row)}</div><div className="record-actions">{section === 'players' && canManageSharedTeams && <button title="انتقال بازیکن" onClick={()=>openTransfer(row)}><ArrowLeft size={16}/></button>}{(section === 'bookings' ? row.booked_by === user?.id || canManageVenue(row.venue_id) : section === 'teams' ? (row.created_by === user?.id && !row.is_approved) || canAdminSharedTeams : section === 'gallery' ? canManageVenue(row.venue_id) : section === 'players' ? (teams.find(t=>t.id===row.team_id)?.created_by===user?.id || canManageSharedTeams) : section === 'venues' ? canAdminVenue(row.id) : section === 'members' ? canAdminVenue(row.venue_id) : canManageVenue(row.venue_id)) && <><button title="ویرایش" onClick={()=>openEdit(row)}><Pencil size={16}/></button><button title="حذف" onClick={()=>removeRecord(row)}><Trash2 size={16}/></button></>}</div></article>)}</div> : <div className="empty-state large-empty"><div className="empty-icon">{(() => {const Icon=icons[section];return <Icon/>})()}</div><b>هنوز اطلاعاتی ثبت نشده است</b><span>با افزودن مورد جدید، اطلاعات این بخش در سامانه نمایش داده می‌شود.</span>{allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={17}/> ثبت اولین مورد</button>}</div>}
+          {loading ? <div className="loading-state"><RefreshCw className="spin"/> در حال دریافت اطلاعات...</div> : currentRows.length ? <div className="records-list">{currentRows.map(row=><article className={"record-card " + (section === "players" ? "player-record-card" : "")} key={row.id} onClick={section === "players" ? () => void openPlayerProfile(row) : undefined}><div className="record-content">{renderRecord(row)}</div><div className="record-actions">{section === 'players' && canManageSharedTeams && <button title="انتقال بازیکن" onClick={()=>openTransfer(row)}><ArrowLeft size={16}/></button>}{(section === 'bookings' ? row.booked_by === user?.id || canManageVenue(row.venue_id) : section === 'teams' ? (row.created_by === user?.id && !row.is_approved) || canAdminSharedTeams : section === 'gallery' ? canManageVenue(row.venue_id) : section === 'players' ? (teams.find(t=>t.id===row.team_id)?.created_by===user?.id || canManageSharedTeams) : section === 'venues' ? canAdminVenue(row.id) : section === 'members' ? canAdminVenue(row.venue_id) : canManageVenue(row.venue_id)) && <><button title="ویرایش" onClick={()=>openEdit(row)}><Pencil size={16}/></button><button title="حذف" onClick={()=>removeRecord(row)}><Trash2 size={16}/></button></>}</div></article>)}</div> : <div className="empty-state large-empty"><div className="empty-icon">{(() => {const Icon=icons[section];return <Icon/>})()}</div><b>هنوز اطلاعاتی ثبت نشده است</b><span>با افزودن مورد جدید، اطلاعات این بخش در سامانه نمایش داده می‌شود.</span>{allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={17}/> ثبت اولین مورد</button>}</div>}
         </>}
       </div>
     </section>
 
+    {playerProfile && <div className="modal-backdrop player-profile-backdrop" onClick={e=>{if(e.target===e.currentTarget)setPlayerProfile(null)}}><section className="edit-modal player-profile-modal">
+      <div className="modal-head"><div><span className="eyebrow">پرونده اختصاصی بازیکن</span><h2>مشخصات بازیکن</h2></div><button type="button" className="icon-btn" onClick={()=>setPlayerProfile(null)}><X/></button></div>
+      <div className="player-profile-hero">
+        <div className="player-profile-photo">{playerProfile.photo_url ? <img src={playerProfile.photo_url} alt={playerProfile.full_name}/> : <UserRound size={34}/>}</div>
+        <div><h3>{playerProfile.full_name}</h3><span className="player-code-badge">{playerProfile.player_code || 'کد اختصاصی ثبت نشده'}</span><span>{teamName(playerProfile.team_id)} · {playerProfile.position || 'بازیکن'}</span></div>
+      </div>
+      <div className="player-profile-stats">
+        <div><small>شماره پیراهن</small><b>#{playerProfile.shirt_number ?? '—'}</b></div>
+        <div><small>تاریخ تولد</small><b>{playerProfile.date_of_birth ? faDate(playerProfile.date_of_birth, language) : 'ثبت نشده'}</b></div>
+        <div><small>عضویت در سامانه</small><b>{faDate(playerProfile.created_at, language)}</b></div>
+      </div>
+      <div className="player-history-section"><div className="player-history-heading"><History size={18}/><h3>تاریخچه تیم‌ها و نقل‌وانتقالات</h3></div>
+        {playerHistoryBusy ? <div className="loading-state"><RefreshCw className="spin"/> در حال دریافت سوابق...</div> : <div className="player-history-timeline">
+          <div className="player-history-item"><span className="player-history-dot"/><div><b>{teams.find(t=>t.id===playerHistory[0]?.from_team_id)?.name || teamName(playerProfile.team_id)}</b><small>{playerHistory.length ? 'تیم قبلی / شروع سوابق ثبت‌شده' : 'تیم فعلی یا نخستین تیم ثبت‌شده'}</small><time>{faDate(playerHistory[0]?.transferred_at || playerProfile.created_at, language)}</time></div></div>
+          {playerHistory.map((h,i)=><div className="player-history-item" key={h.id}><span className="player-history-dot"/><div><b>{teams.find(t=>t.id===h.to_team_id)?.name || 'تیم ثبت‌شده'}</b><small>پیوستن به تیم · {teams.find(t=>t.id===h.from_team_id)?.name || 'تیم قبلی'}</small><time>{faDate(h.transferred_at, language)}</time></div></div>)}
+          {!playerHistory.length && <p className="player-history-empty">هنوز انتقالی برای این بازیکن ثبت نشده است. تاریخ عضویت اولیه از زمان ثبت بازیکن نمایش داده شده است.</p>}
+        </div>}
+      </div>
+      <div className="modal-actions"><button className="primary-btn" onClick={()=>setPlayerProfile(null)}>بستن پرونده</button></div>
+    </section></div>}
     {transferPlayer && <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget && !transferBusy)setTransferPlayer(null)}}><form className="edit-modal" onSubmit={submitTransfer}>
       <div className="modal-head"><div><span className="eyebrow">مدیریت بازیکنان</span><h2>انتقال بازیکن</h2></div><button type="button" className="icon-btn" onClick={()=>setTransferPlayer(null)}><X/></button></div>
       <div className="form-grid">
