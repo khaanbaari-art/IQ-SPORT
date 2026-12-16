@@ -105,3 +105,34 @@
 .venue-photo b{font-size:17px}
 .dashboard.english .venue-photo>div{right:auto;left:19px}
 @media(max-width:760px){.venue-showcase{grid-template-columns:1fr;gap:10px}.venue-photo{height:155px}.venue-photo b{font-size:15px}}
+
+/* English locale typography and mirrored dashboard layout */
+.dashboard.english,.auth-layout[dir="ltr"]{font-family:Inter,Arial,system-ui,sans-serif}
+.dashboard.english .page-heading,.dashboard.english .panel-head,.dashboard.english .welcome-banner,.dashboard.english .record-content,.dashboard.english .settings-detail-title{ text-align:left }
+.dashboard.english .side-brand,.dashboard.english .user-mini,.dashboard.english .record-main,.dashboard.english .settings-option,.dashboard.english .settings-detail-title{direction:ltr}
+.dashboard.english .settings-option>svg:last-child{margin-left:auto;margin-right:0}
+.dashboard.english .settings-back{direction:ltr}
+.dashboard.english .settings-back svg{transform:rotate(180deg)}
+.dashboard.english .venue-photo>div{left:19px;right:auto}
+.dashboard.english .page-heading .primary-btn{direction:ltr}
+.dashboard.english .modal-head,.dashboard.english .modal-actions{direction:ltr}
+.dashboard.english .search-box{direction:ltr}
+.dashboard.english .record-actions{direction:ltr}
+.dashboard.english .welcome-banner>div:first-child{text-align:left}
+.dashboard.english .side-caption{text-align:left}
+.dashboard.english .side-logout{justify-content:flex-start}
+.dashboard.english .crumb{direction:ltr}
+.dashboard.english .top-actions{direction:ltr}
+.dashboard.english .team-picker label{direction:ltr}
+.dashboard.english .draw-actions{direction:ltr}
+.dashboard.english .match-info{direction:ltr}
+.dashboard.english .form-wrap label{text-align:left}
+.dashboard.english .input-wrap{direction:ltr}
+.dashboard.english .security-note{direction:ltr}
+.dashboard.english .sms-note{text-align:center}
+.dashboard.english .settings-menu{direction:ltr}
+.dashboard.english .theme-choice,.dashboard.english .icon-choice{direction:ltr;text-align:left}
+.dashboard.english .account-summary{text-align:left}
+.dashboard.english .settings-phone{display:block;text-align:left}
+.dashboard.english .whatsapp-link{direction:ltr}
+.dashboard.english .quick-links button{direction:ltr}
