@@ -54,6 +54,10 @@ export default function App() {
   const [formError, setFormError] = useState('')
   const [search, setSearch] = useState('')
   const [dark, setDark] = useState(false)
+  const [theme, setTheme] = useState(() => localStorage.getItem('iq-theme') || 'emerald')
+  const [iconStyle, setIconStyle] = useState(() => localStorage.getItem('iq-icons') || 'rounded')
+  const [language, setLanguage] = useState(() => localStorage.getItem('iq-language') || 'fa')
+  const [settingsPage, setSettingsPage] = useState('menu')
   const [mobileNav, setMobileNav] = useState(false)
   const [selectedTeams, setSelectedTeams] = useState<string[]>([])
   const [drawBusy, setDrawBusy] = useState<string | null>(null)
@@ -61,6 +65,9 @@ export default function App() {
   const [uploadFile, setUploadFile] = useState<File | null>(null)
 
   const user = session?.user ?? null
+  useEffect(() => { localStorage.setItem('iq-theme', theme) }, [theme])
+  useEffect(() => { localStorage.setItem('iq-icons', iconStyle) }, [iconStyle])
+  useEffect(() => { localStorage.setItem('iq-language', language) }, [language])
   const isSuper = profile?.role === 'super_admin'
   const canManageVenue = (venueId?: string) => !!venueId && (isSuper || memberships.some(m => m.venue_id === venueId && ['owner', 'admin', 'organizer', 'staff'].includes(m.role)))
   const canAdminVenue = (venueId?: string) => !!venueId && (isSuper || memberships.some(m => m.venue_id === venueId && ['owner', 'admin'].includes(m.role)))
@@ -454,7 +461,7 @@ export default function App() {
     gallery:'تصاویر مسابقات و مجموعه‌های ورزشی.', members:'مدیران و مسئولان هر مجموعه و سطح دسترسی آن‌ها.', settings:'تنظیمات سامانه و راه‌های ارتباط با پشتیبانی.'
   }
 
-  return <main className={dark ? 'dashboard dark' : 'dashboard'}>
+  return <main data-theme={theme} data-icons={iconStyle} dir={language === 'en' ? 'ltr' : 'rtl'} className={dark ? 'dashboard dark' : 'dashboard'}>
     <aside className={'sidebar ' + (mobileNav ? 'open' : '')}>
       <div className="side-brand"><div className="side-logo"><img src="/iq-sport-icon.svg" alt="IQ SPORT"/></div><div><b>IQ SPORT</b><small>ISLAM QALA</small></div><button className="close-nav" onClick={() => setMobileNav(false)}><X/></button></div>
       <div className="side-caption">مدیریت سامانه</div>
