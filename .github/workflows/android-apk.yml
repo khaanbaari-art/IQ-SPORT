@@ -6,7 +6,6 @@ on:
     branches: [main, feature/iq-sport-design-settings-i18n]
     paths:
       - 'src/**'
-      - 'public/iq-sport-icon.png'
       - 'index.html'
       - 'package.json'
       - 'package-lock.json'
@@ -47,19 +46,15 @@ jobs:
           rm -rf android
           npx cap add android
           npx cap sync android
-          python -m pip install Pillow
-          python - <<'PY'
-          from PIL import Image
-          import os
-          source = Image.open('public/iq-sport-icon.png').convert('RGBA')
-          sizes = {'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}
-          for density, size in sizes.items():
-              folder = 'android/app/src/main/res/mipmap-' + density
-              os.makedirs(folder, exist_ok=True)
-              icon = source.resize((size, size), Image.Resampling.LANCZOS)
-              for name in ('ic_launcher.png','ic_launcher_round.png','ic_launcher_foreground.png'):
-                  icon.save(os.path.join(folder, name), optimize=True)
-          PY
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            case "$density" in mdpi) size=48;; hdpi) size=72;; xhdpi) size=96;; xxhdpi) size=144;; xxxhdpi) size=192;; esac
+            mkdir -p "android/app/src/main/res/mipmap-$density"
+            rsvg-convert --width ${size} --height ${size} public/iq-sport-icon.svg -o "android/app/src/main/res/mipmap-$density/ic_launcher.png"
+            cp "android/app/src/main/res/mipmap-$density/ic_launcher.png" "android/app/src/main/res/mipmap-$density/ic_launcher_round.png"
+            cp "android/app/src/main/res/mipmap-$density/ic_launcher.png" "android/app/src/main/res/mipmap-$density/ic_launcher_foreground.png"
+          done
       - name: Build debug APK
         working-directory: android
         run: |
