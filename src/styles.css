@@ -220,3 +220,21 @@
 .best-player-view h3{width:100%}
 .best-player-view img{width:90px;height:90px;object-fit:cover;border-radius:16px}
 @media(max-width:560px){.match-pro-logo{width:62px;height:62px}.match-pro-team b{font-size:14px}.match-pro-center strong{font-size:21px}.match-detail-logo{width:78px;height:78px}.match-detail-team{font-size:15px}.match-detail-meta{font-size:12px}}
+
+/* Fixed dashboard viewport: keep navigation in place and scroll only the active work area. */
+html,body,#root{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
+.dashboard{width:100%;height:100dvh;min-height:0;overflow:hidden;align-items:stretch}
+.sidebar{height:100dvh;min-height:0;overflow-y:auto;overscroll-behavior:contain;flex:0 0 260px}
+.main-area{height:100dvh;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable}
+.dash-topbar{position:sticky;top:0;flex-shrink:0}
+.page-content{min-width:0;overflow-x:hidden}
+.home-image-only{width:100%;min-height:calc(100dvh - 72px - 64px);display:flex;align-items:center;justify-content:center;padding:0;margin:0;overflow:hidden}
+.home-image-only img{display:block;width:100%;height:auto;max-height:calc(100dvh - 72px - 64px);object-fit:contain;object-position:center center}
+@media(max-width:900px){
+ .dashboard{height:100dvh;overflow:hidden}
+ .sidebar{position:fixed;top:0;bottom:0;height:100dvh;max-height:100dvh;overflow-y:auto;z-index:40}
+ .main-area{width:100%;margin:0;height:100dvh;overflow-y:auto;overflow-x:hidden}
+ .page-content{padding:14px 14px 24px}
+ .home-image-only{min-height:calc(100dvh - 72px - 28px)}
+ .home-image-only img{max-height:calc(100dvh - 72px - 28px)}
+}
