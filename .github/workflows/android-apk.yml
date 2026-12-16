@@ -41,6 +41,8 @@ jobs:
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Install dependencies
         run: npm install
+      - name: Download official app icon
+        run: curl -L --fail --silent --show-error "https://github.com/user-attachments/assets/c641fdd9-36d0-4b61-ac39-ee9c5ad638a0" -o public/iq-sport-icon.png
       - name: Build web app
         run: npm run build
       - name: Generate native Android project
@@ -50,7 +52,6 @@ jobs:
           npx cap sync android
           sudo apt-get update
           sudo apt-get install -y imagemagick
-          curl -L --fail --silent --show-error "https://github.com/user-attachments/assets/c641fdd9-36d0-4b61-ac39-ee9c5ad638a0" -o public/iq-sport-icon.png
           identify public/iq-sport-icon.png
           for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
             case "$density" in mdpi) size=48;; hdpi) size=72;; xhdpi) size=96;; xxhdpi) size=144;; xxxhdpi) size=192;; esac
