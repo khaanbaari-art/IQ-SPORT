@@ -439,7 +439,7 @@ export default function App() {
   })
   const allowedCreate = section === 'venues' ? isSuper
     : section === 'teams' ? !!user
-    : section === 'players' ? canManageSharedTeams && teams.some(t => t.is_approved || t.created_by === user?.id)
+    : section === 'players' ? teams.some(t => t.created_by === user?.id || (t.is_approved && canManageSharedTeams))
     : section === 'tournaments' || section === 'matches' ? venues.some(v => canManageVenue(v.id))
     : section === 'bookings' ? !!user
     : section === 'gallery' ? venues.some(v => canManageVenue(v.id))
