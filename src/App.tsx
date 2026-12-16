@@ -452,7 +452,7 @@ export default function App() {
 
   if (!session) return <main className="auth-layout" dir={english ? 'ltr' : 'rtl'}><Localized enabled={english}>
     <section className="visual-panel">
-      <div className="visual-brand"><div className="auth-logo-orbit"><img src="/iq-sport-icon.png" alt="نشان IQ SPORT" /></div><div><b>IQ SPORT</b><span>ISLAM QALA</span></div></div>
+      <div className="visual-brand"><div className="auth-logo-orbit"><img src="/iq-sport-icon.svg" alt="نشان IQ SPORT" /></div><div><b>IQ SPORT</b><span>ISLAM QALA</span></div></div>
       <div className="visual-copy"><span className="eyebrow">سامانه هوشمند ورزش</span><h1>بازی‌ها را<br /><em>حرفه‌ای مدیریت کن.</em></h1><p>از برنامه مسابقات تا جدول لیگ و آمار تیم‌ها؛ همه‌چیز در یک جایگاه.</p></div>
       <div className="visual-foot"><ShieldCheck size={17} /> دسترسی امن و جداگانه برای هر حساب</div>
     </section>
