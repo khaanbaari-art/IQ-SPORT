@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNo
 import {
   ArrowLeft, CalendarDays, Check, Home, ImagePlus, LogOut, Menu, Moon, Pencil, Plus, Search,
   ShieldCheck, Sun, Trophy, Users, Volleyball, X, MapPin, Phone, Trash2, UserRound,
-  CalendarCheck, Building2, RefreshCw, Shuffle, ListOrdered, Camera, Medal, Settings, MessageCircle, ExternalLink
+  CalendarCheck, Building2, RefreshCw, Shuffle, ListOrdered, Camera, Medal, Settings, MessageCircle, ExternalLink, Palette, Languages, LayoutGrid, UserCircle, ChevronLeft, Monitor
 } from 'lucide-react'
 import type { Session, User } from '@supabase/supabase-js'
 import { normalizeAfghanPhone, supabase } from './lib/supabase'
@@ -59,12 +59,21 @@ export default function App() {
   const [language, setLanguage] = useState(() => localStorage.getItem('iq-language') || 'fa')
   const [settingsPage, setSettingsPage] = useState('menu')
   const [mobileNav, setMobileNav] = useState(false)
+  const [settingsPage, setSettingsPage] = useState('menu')
+  const english = language === 'en'
+  const tr = (fa: string, en: string) => english ? en : fa
   const [selectedTeams, setSelectedTeams] = useState<string[]>([])
   const [drawBusy, setDrawBusy] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
   const [uploadFile, setUploadFile] = useState<File | null>(null)
 
   const user = session?.user ?? null
+  useEffect(() => {
+    const onBack = () => { if (modal) setModal(false); else if (mobileNav) setMobileNav(false); else if (section === 'settings' && settingsPage !== 'menu') setSettingsPage('menu'); else if (section !== 'overview') { setSection('overview'); setSearch('') } }
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onBack() }
+    window.addEventListener('popstate', onBack); window.addEventListener('keydown', onKey)
+    return () => { window.removeEventListener('popstate', onBack); window.removeEventListener('keydown', onKey) }
+  }, [modal, mobileNav, section, settingsPage])
   useEffect(() => { localStorage.setItem('iq-theme', theme) }, [theme])
   useEffect(() => { localStorage.setItem('iq-icons', iconStyle) }, [iconStyle])
   useEffect(() => { localStorage.setItem('iq-language', language) }, [language])
@@ -405,7 +414,7 @@ export default function App() {
     : section === 'members' ? isSuper
     : false
 
-  function openSection(next: Section) { setSection(next); setSearch(''); setMobileNav(false); setNotice('') }
+  function openSection(next: Section) { history.pushState({ section: next }, ''); setSection(next); setSearch(''); setMobileNav(false); setNotice(''); if (next === 'settings') setSettingsPage('menu') }
 
   if (!session) return <main className="auth-layout">
     <section className="visual-panel">
@@ -470,7 +479,7 @@ export default function App() {
     </aside>
     {mobileNav && <button className="nav-scrim" onClick={() => setMobileNav(false)} aria-label="بستن فهرست"/>}
     <section className="main-area">
-      <header className="dash-topbar"><button className="menu-btn" onClick={() => setMobileNav(true)}><Menu/></button><div className="crumb"><span>IQ SPORT</span><b>/</b>{labels[section]}</div><div className="top-actions"><button className="icon-btn" title="تازه‌سازی" onClick={refresh}><RefreshCw size={18}/></button><button className="icon-btn" title="تغییر حالت" onClick={() => setDark(!dark)}>{dark ? <Sun size={18}/> : <Moon size={18}/>}</button><div className="top-avatar">{(profile?.full_name || 'ک').slice(0,1)}</div></div></header>
+      <header className="dash-topbar"><button className="menu-btn" onClick={() => setMobileNav(true)}><Menu/></button><div className="crumb"><span>IQ SPORT</span><b>/</b>{labels[section]}</div><div className="top-actions"><button className="icon-btn" title={tr('تازه‌سازی','Refresh')} onClick={refresh}><RefreshCw size={21}/></button><button className="icon-btn" title={tr('تغییر حالت','Toggle appearance')} onClick={() => setDark(!dark)}>{dark ? <Sun size={21}/> : <Moon size={21}/>}</button><div className="top-avatar">{(profile?.full_name || 'ک').slice(0,1)}</div></div></header>
       <div className="page-content">
         {notice && <div className="toast-note"><Check size={16}/>{notice}<button onClick={() => setNotice('')}><X size={15}/></button></div>}
         <div className="page-heading"><div><span className="eyebrow">سامانه هوشمند فوتبال اسلام‌قلعه</span><h1>{labels[section]}</h1><p>{sectionSubtitle[section]}</p></div>{section !== 'overview' && allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={18}/> ثبت مورد جدید</button>}</div>
