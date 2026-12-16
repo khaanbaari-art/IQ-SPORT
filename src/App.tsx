@@ -223,6 +223,14 @@ export default function App() {
     setForm(next); setFormError(''); setUploadFile(null); setModal(true)
   }
   const setField = (key: string, value: any) => setForm(old => ({ ...old, [key]: value }))
+  const venueMapUrl = (row: Row) => {
+    const lat = String(row.latitude ?? '').trim()
+    const lng = String(row.longitude ?? '').trim()
+    if (lat && lng && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))) {
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lat + ',' + lng)}`
+    }
+    return String(row.map_url || '').trim()
+  }
 
   const fields = useMemo<Field[]>(() => {
     const venueOptions = venues.map(v => ({ value: v.id, label: v.name }))
@@ -337,7 +345,17 @@ export default function App() {
       for (const field of fields) if (field.type === 'datetime-local' && payload[field.key]) payload[field.key] = new Date(payload[field.key]).toISOString()
       if (payload.tournament_id === '') payload.tournament_id = null
       if (payload.match_id === '') payload.match_id = null
-      if (section === 'venues') payload.created_by = user.id
+      if (section === 'venues') {
+        payload.created_by = user.id
+        const hasLat = String(payload.latitude ?? '').trim() !== ''
+        const hasLng = String(payload.longitude ?? '').trim() !== ''
+        if (hasLat !== hasLng) throw new Error('برای ثبت موقعیت، عرض و طول جغرافیایی را هر دو وارد کنید.')
+        if (hasLat && hasLng) {
+          const lat = Number(payload.latitude), lng = Number(payload.longitude)
+          if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) throw new Error('مختصات جغرافیایی معتبر نیست.')
+          if (!String(payload.map_url || '').trim()) payload.map_url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lat + ',' + lng)}`
+        }
+      }
       if (section === 'teams') {
         payload.created_by = editing?.created_by || user.id
         payload.venue_id = editing?.venue_id || null
@@ -535,7 +553,7 @@ export default function App() {
   const statusLabel: Record<string,string> = { scheduled:'برنامه‌ریزی‌شده', live:'زنده', completed:'پایان‌یافته', postponed:'به‌تعویق', cancelled:'لغوشده', draft:'پیش‌نویس', published:'منتشرشده', ongoing:'در جریان', pending:'در انتظار', confirmed:'تأییدشده' }
 
   const renderRecord = (row: Row): ReactNode => {
-    if (section === 'venues') return <><div className="record-main"><div className="record-logo">{row.logo_url ? <img src={row.logo_url} /> : <Building2 />}</div><div><b>{row.name}</b><span><MapPin size={13} /> {row.address || row.city || 'اسلام‌قلعه'} · {row.venue_type === 'outdoor' ? 'زمین چمن' : row.venue_type === 'both' ? 'سالن و چمن' : 'سالن فوتسال'} · {row.manager_name || 'بدون مدیر'}</span>{row.map_url && <a className="text-link" href={row.map_url} target="_blank" rel="noreferrer">مشاهده موقعیت روی نقشه</a>}</div></div><span className="record-meta">{row.phone || 'بدون شماره'}</span></>
+    if (section === 'venues') return <><div className="record-main"><div className="record-logo">{row.logo_url ? <img src={row.logo_url} /> : <Building2 />}</div><div><b>{row.name}</b><span><MapPin size={13} /> {row.address || row.city || 'اسلام‌قلعه'} · {row.venue_type === 'outdoor' ? 'زمین چمن' : row.venue_type === 'both' ? 'سالن و چمن' : 'سالن فوتسال'} · {row.manager_name || 'بدون مدیر'}</span>{venueMapUrl(row) && <a className="text-link" href={venueMapUrl(row)} target="_blank" rel="noopener noreferrer">مشاهده موقعیت در گوگل‌مپ</a>}</div></div><span className="record-meta">{row.phone || 'بدون شماره'}</span></>
     if (section === 'teams') { const roster = (data.players || []).filter((player: Row) => player.team_id === row.id); return <><div className="team-record-main"><div className="record-main"><div className="record-logo">{row.logo_url ? <img src={row.logo_url} /> : <ShieldCheck />}</div><div><b>{row.name}</b><span>{row.venue_id ? venueName(row.venue_id) : 'تیم مشترک همه مجموعه‌ها'} · {row.manager_name || 'بدون سرپرست'}</span></div></div><div className="team-roster"><div className="team-roster-heading"><Users size={14}/><b>بازیکنان تیم</b><span>{roster.length} نفر</span></div>{roster.length ? <div className="team-roster-list">{roster.map((player: Row) => <div className="team-roster-player" key={player.id}>{player.photo_url ? <img src={player.photo_url} alt={player.full_name}/> : <UserRound size={14}/>}<span>{player.full_name}</span>{player.shirt_number !== null && player.shirt_number !== undefined && <small>#{player.shirt_number}</small>}</div>)}</div> : <small className="team-roster-empty">هنوز بازیکنی برای این تیم ثبت نشده است.</small>}</div></div><span className={'pill ' + (row.is_approved ? 'good' : 'wait')}>{row.is_approved ? 'تأییدشده' : 'در انتظار تأیید'}</span></> }
     if (section === 'players') return <><div className="record-main"><div className="record-logo">{row.photo_url ? <img src={row.photo_url} /> : <UserRound />}</div><div><b>{row.full_name}</b><span>{row.player_code || 'کد در حال تولید'} · {teamName(row.team_id)} · {row.position || 'بازیکن'}</span><small className="player-open-hint">مشاهده پرونده و سوابق بازیکن</small></div></div><span className="number-chip">#{row.shirt_number ?? '—'}</span></>
     if (section === 'news') return <><div className="record-main"><div className="record-logo">{row.image_url ? <img src={row.image_url} /> : <Newspaper />}</div><div><b>{row.title}</b><span>{row.category === 'player_transfer' ? 'نقل‌وانتقال بازیکن' : 'خبر ورزشی'} · {faDate(row.created_at, language)}</span><small>{row.body}</small></div></div>{row.image_url && <a className="text-link" href={row.image_url} target="_blank" rel="noreferrer">نمایش تصویر خبر</a>}</>
@@ -651,6 +669,7 @@ export default function App() {
       <div className="form-grid">{fields.map(field=><label key={field.key} className={field.wide?'wide':''}>{field.label}{field.type==='textarea' ? <textarea value={form[field.key] ?? ''} onChange={e=>setField(field.key,e.target.value)} placeholder={field.placeholder || ''}/> : field.type==='select' ? <select required={field.required} value={form[field.key] ?? ''} onChange={e=>setField(field.key,e.target.value)}><option value="">{field.placeholder || 'انتخاب کنید'}</option>{field.options?.map(o=><option value={o.value} key={o.value}>{o.label}</option>)}</select> : <input required={field.required} type={field.type || 'text'} value={form[field.key] ?? ''} onChange={e=>setField(field.key,e.target.value)} placeholder={field.placeholder || ''}/>}</label>)}
         {['venues','teams','players','gallery','tournaments'].includes(section) && <label className="wide upload-field"><span>تصویر / لوگو</span><div><ImagePlus/><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setUploadFile(e.target.files?.[0] || null)}/></div>{uploadFile && <small>{uploadFile.name}</small>}</label>}
       </div>
+      {section === 'venues' && (form.latitude || form.longitude) && <div className="form-hint"><a className="text-link" href={venueMapUrl(form)} target="_blank" rel="noopener noreferrer">باز کردن این مختصات در گوگل‌مپ</a><small>پس از ذخیره، موقعیت مجموعه نیز به‌صورت خودکار به نقشه وصل می‌شود.</small></div>}
       {section==='teams' && !editing && <p className="form-hint">تیم یک‌بار در سامانه ثبت می‌شود و پس از تأیید مدیر، تمام مجموعه‌ها می‌توانند از آن استفاده کنند.</p>}
       {formError && <div className="message">{formError}</div>}
       <div className="modal-actions"><button type="button" className="outline-btn" onClick={()=>setModal(false)}>انصراف</button><button className="primary-btn" disabled={busy}>{busy?'در حال ذخیره...':'ذخیره اطلاعات'}<Check size={17}/></button></div>
