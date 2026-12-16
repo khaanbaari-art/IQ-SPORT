@@ -136,3 +136,38 @@
 .dashboard.english .settings-phone{display:block;text-align:left}
 .dashboard.english .whatsapp-link{direction:ltr}
 .dashboard.english .quick-links button{direction:ltr}
+
+
+/* IQ SPORT usability updates */
+.top-date{font-size:12px;font-weight:800;color:var(--gold);white-space:nowrap;letter-spacing:.1px;margin-inline-start:auto;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);direction:rtl}
+.top-actions{margin-right:0}
+.venue-showcase{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0 20px}
+.venue-photo{height:210px;border-radius:17px}
+.venue-photo img{filter:saturate(1.08) contrast(1.04)}
+.form-grid{gap:7px 16px}
+.form-grid label{gap:8px;margin:6px 0;font-size:12px}
+.form-grid input,.form-grid select,.form-grid textarea{height:47px;border-radius:12px;padding:10px 13px;font-size:13px}
+.form-grid textarea{height:82px}
+.form-grid input::placeholder,.form-grid textarea::placeholder{color:var(--muted);opacity:.75}
+.edit-modal{width:min(100%,620px);padding:25px}
+.modal-head{padding-bottom:12px;border-bottom:1px solid var(--line)}
+@media(max-width:760px){
+ .top-date{font-size:10px;padding:7px 8px;margin-inline-start:0}
+ .dash-topbar{gap:7px}
+ .top-actions{gap:5px}
+ .venue-showcase{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 16px}
+ .venue-photo{height:142px;border-radius:14px}
+ .venue-photo>div{right:10px;bottom:11px;gap:3px}
+ .venue-photo b{font-size:12px}
+ .venue-photo span{font-size:8px}
+ .form-grid{grid-template-columns:1fr 1fr;gap:5px 10px}
+ .form-grid label.wide{grid-column:1/-1}
+ .form-grid input,.form-grid select{height:44px;font-size:12px}
+ .edit-modal{padding:16px;border-radius:17px}
+}
+@media(max-width:390px){
+ .top-date{font-size:9px;padding:6px}
+ .crumb{display:none}
+ .venue-photo{height:128px}
+ .form-grid{grid-template-columns:1fr}
+}
