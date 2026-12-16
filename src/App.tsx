@@ -356,8 +356,9 @@ export default function App() {
         if (member.error) console.warn('venue owner membership', member.error)
       }
       if (uploadFile && saved?.id && ['venues','teams','players','gallery','tournaments'].includes(section)) {
-        const venueId = section === 'venues' ? saved.id : section === 'teams' ? (payload.venue_id || 'global-teams') : section === 'players' ? teams.find(t => t.id === payload.team_id)?.venue_id : payload.venue_id
-        if (!venueId) throw new Error('برای بارگذاری تصویر، مجموعه ورزشی را مشخص کنید.')
+        const selectedTeam = section === 'players' ? teams.find(t => t.id === payload.team_id) : null
+        const venueId = section === 'venues' ? saved.id : section === 'teams' ? (payload.venue_id || 'global-teams') : section === 'players' ? (selectedTeam ? (selectedTeam.venue_id || 'global-teams') : null) : payload.venue_id
+        if (!venueId) throw new Error(section === 'players' ? 'ابتدا تیم بازیکن را انتخاب کنید.' : 'مجموعه ورزشی را مشخص کنید.')
         const url = await uploadMedia(uploadFile, venueId)
         const column = section === 'venues' ? 'logo_url' : section === 'teams' ? 'logo_url' : section === 'players' ? 'photo_url' : section === 'tournaments' ? 'banner_url' : 'media_url'
         const updated = await supabase.from(table).update({ [column]: url }).eq('id', saved.id)
