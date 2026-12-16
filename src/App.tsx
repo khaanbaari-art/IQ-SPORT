@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { cloneElement, isValidElement, useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import {
   ArrowLeft, CalendarDays, Check, Home, ImagePlus, LogOut, Menu, Moon, Pencil, Plus, Search,
   ShieldCheck, Sun, Trophy, Users, Volleyball, X, MapPin, Phone, Trash2, UserRound,
@@ -16,6 +16,34 @@ const labels: Record<Section, string> = {
   overview: 'نمای کلی', venues: 'مجموعه‌های ورزشی', teams: 'تیم‌ها', players: 'بازیکنان',
   matches: 'مسابقات', tournaments: 'لیگ‌ها و جام‌ها', bookings: 'رزرو زمین', gallery: 'گالری تصاویر', members: 'مدیریت دسترسی‌ها', settings: 'تنظیمات'
 }
+
+const englishText: Record<string, string> = {
+  'نمای کلی':'Dashboard','مجموعه‌های ورزشی':'Sports venues','تیم‌ها':'Teams','بازیکنان':'Players','مسابقات':'Matches','لیگ‌ها و جام‌ها':'Leagues & Cups','رزرو زمین':'Venue bookings','گالری تصاویر':'Photo gallery','مدیریت دسترسی‌ها':'Access management','تنظیمات':'Settings',
+  'خطایی رخ داد. دوباره تلاش کنید.':'Something went wrong. Please try again.','دسترسی لازم برای این کار را ندارید. مدیر مجموعه باید دسترسی شما را فعال کند.':'You do not have permission. Ask the venue manager to grant access.','این مورد قبلاً ثبت شده است.':'This item has already been registered.','کاربر جدید':'New user','اتصال سرور تنظیم نشده است.':'Server connection is not configured.','رمز عبور باید حداقل ۸ حرف یا عدد داشته باشد.':'Password must contain at least 8 characters.','یک آدرس ایمیل معتبر وارد کنید.':'Enter a valid email address.','نام کامل را وارد کنید.':'Enter your full name.','ایمیل خود را از طریق لینک تأیید ارسال‌شده بررسی کنید.':'Please check your email for the verification link.','حساب ساخته شد، اما تکمیل مشخصات حساب نیاز به بررسی مدیر دارد.':'Your account was created, but profile completion needs administrator review.','حساب شما با موفقیت ساخته شد.':'Your account was created successfully.','حساب ثبت شد. لطفاً صندوق ایمیل خود را برای دریافت لینک تأیید بررسی کنید.':'Your account is registered. Check your inbox for the verification link.','با موفقیت وارد شدید.':'You signed in successfully.',
+  'نام مجموعه':'Venue name','نوع مجموعه':'Venue type','سالن فوتسال':'Futsal hall','زمین چمن':'Football pitch','هر دو':'Both','شهر / منطقه':'City / area','اسلام‌قلعه':'Islam Qala','آدرس دقیق':'Full address','نام مدیر مجموعه':'Venue manager','شماره تماس':'Phone number','عرض جغرافیایی':'Latitude','طول جغرافیایی':'Longitude','لینک گوگل‌مپ':'Google Maps link','توضیحات':'Description','مجموعه ورزشی':'Sports venue','نام تیم':'Team name','نام کوتاه':'Short name','نام سرپرست':'Team manager','توضیحات تیم':'Team description','وضعیت تأیید':'Approval status','تأیید و انتشار':'Approve and publish','در انتظار تأیید':'Pending approval','تیم':'Team','نام بازیکن':'Player name','شماره پیراهن':'Jersey number','پُست بازیکن':'Player position','مجموعه برگزارکننده':'Organizing venue','نام لیگ یا جام':'League or cup name','نوع رقابت':'Competition type','لیگ':'League','جام حذفی':'Knockout cup','دوستانه':'Friendly','ترکیبی':'Mixed','ساختار مسابقات':'Tournament format','لیگ دوره‌ای':'Round-robin league','حذفی':'Knockout','گروهی':'Group stage','گروهی و حذفی':'Groups and knockout','تاریخ آغاز':'Start date','تاریخ پایان':'End date','وضعیت':'Status','پیش‌نویس':'Draft','منتشرشده':'Published','در جریان':'Ongoing','پایان‌یافته':'Completed','قوانین و توضیحات':'Rules and notes','تورنمنت (اختیاری)':'Tournament (optional)','بدون تورنمنت':'No tournament','تیم میزبان':'Home team','تیم مهمان':'Away team','تاریخ و ساعت':'Date and time','نام زمین / سالن':'Pitch / hall name','مرحله / هفته':'Round / week','برنامه‌ریزی‌شده':'Scheduled','زنده':'Live','تمام‌شده':'Finished','به‌تعویق‌افتاده':'Postponed','لغوشده':'Cancelled','گل میزبان':'Home goals','گل مهمان':'Away goals','یادداشت':'Notes','مجموعه':'Venue','نام زمین':'Pitch name','عنوان رزرو':'Booking title','شروع':'Start','پایان':'End','کاربر':'User','بدون نام':'Unnamed','سطح دسترسی':'Access role','مالک مجموعه':'Venue owner','مدیر مجموعه':'Venue administrator','مسئول برگزاری تورنمنت':'Tournament organizer','کارمند / ثبت مسابقه':'Staff / match recorder','مسابقه (اختیاری)':'Match (optional)','بدون مسابقه':'No match','شرح تصویر':'Image caption','تیم حذف‌شده':'Removed team','ابتدا وارد حساب شوید.':'Please sign in first.','بخش انتخاب‌شده معتبر نیست.':'The selected section is invalid.','تیم میزبان و مهمان باید متفاوت باشند.':'Home and away teams must be different.','زمان پایان باید بعد از زمان شروع باشد.':'The end time must be after the start time.','این زمین در ساعت انتخاب‌شده قبلاً رزرو شده است.':'This venue is already booked for the selected time.','برای بارگذاری تصویر، مجموعه ورزشی را مشخص کنید.':'Select a venue before uploading an image.','اطلاعات با موفقیت ذخیره شد.':'Information saved successfully.','آیا از حذف این مورد مطمئن هستید؟':'Are you sure you want to delete this item?','مورد حذف شد.':'Item deleted.','ابتدا تیم‌ها را انتخاب کنید.':'Select teams first.','تیم‌ها به تورنمنت افزوده شدند.':'Teams added to the tournament.','برای قرعه‌کشی حداقل دو تیم ثبت کنید.':'Register at least two teams for the draw.','برای این تورنمنت قبلاً مسابقه ساخته شده است؛ برای جلوگیری از بازی تکراری، قرعه‌کشی دوباره انجام نشد.':'Matches already exist for this tournament. The draw was not repeated to avoid duplicate fixtures.','مرحله گروهی':'Group stage','برگشت':'Return leg','مرحله حذفی':'Knockout stage','قرعه‌کشی دستی بر اساس ترتیب ثبت تیم‌ها انجام شد.':'Manual draw completed using the registered team order.','قرعه‌کشی خودکار و برنامه اولیه مسابقات ساخته شد.':'Automatic draw and initial fixture schedule created.',
+  'نشان IQ SPORT':'IQ SPORT logo','خوش آمدید':'Welcome','ساخت حساب جدید':'Create a new account','برای ادامه، وارد حساب خود شوید.':'Sign in to continue.','اطلاعات خود را برای ایجاد حساب وارد کنید.':'Enter your details to create an account.','ورود':'Sign in','ثبت‌نام':'Register','نام و نام خانوادگی':'Full name','نام کامل':'Full name','آدرس ایمیل':'Email address','شماره تماس (اختیاری)':'Phone number (optional)','رمز عبور':'Password','حداقل ۸ حرف یا عدد':'At least 8 characters','پنهان':'Hide','نمایش':'Show','لطفاً صبر کنید...':'Please wait...','ورود به سامانه':'Sign in','ایجاد حساب':'Create account','اطلاعات هر حساب با دسترسی‌های امن نگهداری می‌شود.':'Each account is protected with secure access controls.','ورود و ثبت‌نام با ایمیل و رمز عبور انجام می‌شود؛ شماره تماس اختیاری است.':'Sign-in and registration use email and password; phone number is optional.','سامانه هوشمند ورزش':'Smart sports platform','بازی‌ها را':'Manage the game','حرفه‌ای مدیریت کن.':'Professionally.','از برنامه مسابقات تا جدول لیگ و آمار تیم‌ها؛ همه‌چیز در یک جایگاه.':'From fixtures and league tables to team statistics — all in one place.','دسترسی امن و جداگانه برای هر حساب':'Secure, separate access for every account.','به خانواده فوتبال اسلام‌قلعه بپیوندید':'Join the Islam Qala football community.',
+  'به‌تعویق':'Postponed','در انتظار':'Pending','تأییدشده':'Approved','سالن و چمن':'Hall and pitch','بدون مدیر':'No manager','مشاهده موقعیت روی نقشه':'View location on map','بدون شماره':'No phone','بدون سرپرست':'No manager','بازیکن':'Player','میزبان':'Home','مهمان':'Away','جام':'Cup','رقابت':'Competition','مسئول تورنمنت':'Tournament organizer','کارمند':'Staff','تصویر مسابقه':'Match photo','گالری مجموعه':'Venue gallery','مدیر کل سامانه':'System administrator','حساب کاربری':'User account','بستن فهرست':'Close menu','مدیریت سامانه':'System management','تازه‌سازی':'Refresh','تغییر حالت':'Toggle appearance','سامانه هوشمند فوتبال اسلام‌قلعه':'Islam Qala smart football platform','ثبت مورد جدید':'Add new item','بازگشت به تنظیمات':'Back to settings','خروج از حساب':'Sign out','انتخاب کنید':'Select an option','تصویر / لوگو':'Image / logo','تیم‌های ثبت‌شده توسط کاربران عادی تا زمان تأیید مدیر مجموعه منتشر نمی‌شوند.':'Teams submitted by regular users remain unpublished until approved by the venue manager.','انصراف':'Cancel','در حال ذخیره...':'Saving...','ذخیره اطلاعات':'Save information','ویرایش':'Edit','حذف':'Delete','نمایش تصویر':'View image','مجموعه':'Venue','ورزش‌دوست':'sports fan','فوتبال اسلام‌قلعه،':'Islam Qala football,','یک‌جا و هوشمند':'united and smart','مسابقات، مجموعه‌ها و رقابت‌های ورزشی را از یک مرکز مدیریت کنید.':'Manage matches, venues and sports competitions from one central hub.','ورزش‌های سالنی':'Indoor sports','زمین‌های چمن فوتبال':'Football pitches','سالن‌های فوتسال':'Futsal halls','مجموعه‌های ورزشی':'Sports venues','تیم‌های ثبت‌شده':'Registered teams','بازیکنان':'Players','لیگ‌ها و جام‌ها':'Leagues and cups','سالن و زمین چمن':'Halls and football pitches','تیم تأییدشده':'approved teams','در تیم‌های ثبت‌شده':'Across registered teams','رقابت‌های ورزشی':'Sports competitions','مسابقات پیش‌رو':'Upcoming matches','برنامه بازی‌های ثبت‌شده':'Scheduled fixtures','همه مسابقات':'All matches','همه':'All','لیگ‌ها و جام‌ها':'Leagues and cups','رقابت‌های فعال و منتشرشده':'Active and published competitions','مشاهده همه':'View all','تورنمنتی موجود نیست':'No tournaments yet','لیگ یا جام جدید ایجاد کنید.':'Create a new league or cup.','هنوز مسابقه‌ای ثبت نشده است':'No matches have been registered yet','با ثبت مسابقه، برنامه بازی‌ها اینجا نمایش داده می‌شود.':'Registered fixtures will appear here.','جستجو در این بخش...':'Search this section...','مورد':'items','جدول امتیازات':'Standings','بر پایه نتایج مسابقات پایان‌یافته':'Based on completed match results','تیم':'Team','ب':'P','و':'W','م':'D','ش':'L','تفاضل':'GD','امتیاز':'Pts','گروه ':'Group ','ثبت تیم‌ها و قرعه‌کشی':'Register teams and draw fixtures','ابتدا تیم‌های شرکت‌کننده را انتخاب کنید؛ سپس قرعه‌کشی و برنامه بازی‌ها را بسازید.':'Select participating teams, then create the draw and fixture schedule.','ثبت تیم‌های انتخاب‌شده':'Register selected teams','قرعه‌کشی خودکار':'Automatic draw','قرعه‌کشی دستی':'Manual draw','در حال دریافت اطلاعات...':'Loading information...','هنوز اطلاعاتی ثبت نشده است':'No information has been added yet','با افزودن مورد جدید، اطلاعات این بخش در سامانه نمایش داده می‌شود.':'Add a new item to display information here.','ثبت اولین مورد':'Add the first item','مدیریت اطلاعات':'Manage information','انتخاب کنید':'Select an option'
+};
+function Localized({enabled, children}:{enabled:boolean;children:ReactNode}) {
+  if (!enabled) return <>{children}</>
+  const walk = (node: ReactNode): ReactNode => {
+    if (typeof node === 'string') {
+      const key = node.trim()
+      const value = englishText[key]
+      return value ? node.replace(key, value) : node
+    }
+    if (Array.isArray(node)) return node.map((item, index) => <span key={index}>{walk(item)}</span>)
+    if (isValidElement(node)) {
+      const props: Record<string, any> = { ...(node.props as any) }
+      for (const key of ['title','placeholder','aria-label']) if (typeof props[key] === 'string') props[key] = englishText[props[key]] || props[key]
+      if (props.children !== undefined) props.children = walk(props.children)
+      return cloneElement(node, props)
+    }
+    return node
+  }
+  return <>{walk(children)}</>
+}
+
 const icons: Record<Section, any> = {
   overview: Home, venues: Building2, teams: ShieldCheck, players: Users, matches: Volleyball,
   tournaments: Trophy, bookings: CalendarCheck, gallery: Camera, members: Users, settings: Settings
@@ -421,7 +449,7 @@ export default function App() {
 
   function openSection(next: Section) { history.pushState({ section: next }, ''); setSection(next); setSearch(''); setMobileNav(false); setNotice(''); if (next === 'settings') setSettingsPage('menu') }
 
-  if (!session) return <main className="auth-layout">
+  if (!session) return <main className="auth-layout" dir={english ? 'ltr' : 'rtl'}><Localized enabled={english}>
     <section className="visual-panel">
       <div className="visual-brand"><div className="auth-logo-orbit"><img src="/iq-sport-icon.svg" alt="نشان IQ SPORT" /></div><div><b>IQ SPORT</b><span>ISLAM QALA</span></div></div>
       <div className="visual-copy"><span className="eyebrow">سامانه هوشمند ورزش</span><h1>بازی‌ها را<br /><em>حرفه‌ای مدیریت کن.</em></h1><p>از برنامه مسابقات تا جدول لیگ و آمار تیم‌ها؛ همه‌چیز در یک جایگاه.</p></div>
@@ -444,7 +472,7 @@ export default function App() {
       <p className="security-note"><ShieldCheck size={16} /> اطلاعات هر حساب با دسترسی‌های امن نگهداری می‌شود.</p>
       <p className="sms-note">ورود و ثبت‌نام با ایمیل و رمز عبور انجام می‌شود؛ شماره تماس اختیاری است.</p>
     </div></section>
-  </main>
+  </Localized></main>
 
   const sideNav: Section[] = ['overview','venues','teams','players','matches','tournaments','bookings','gallery', ...(isSuper ? ['members' as Section] : []), 'settings']
   const count = (key: string) => (data[key] || []).length
@@ -475,7 +503,7 @@ export default function App() {
     gallery:'تصاویر مسابقات و مجموعه‌های ورزشی.', members:'مدیران و مسئولان هر مجموعه و سطح دسترسی آن‌ها.', settings:'تنظیمات سامانه و راه‌های ارتباط با پشتیبانی.'
   }
 
-  return <main data-theme={theme} data-icons={iconStyle} dir={language === 'en' ? 'ltr' : 'rtl'} className={dark ? 'dashboard dark' : 'dashboard'}>
+  return <main data-theme={theme} data-icons={iconStyle} dir={language === 'en' ? 'ltr' : 'rtl'} className={(dark ? 'dashboard dark' : 'dashboard') + (english ? ' english' : '')}><Localized enabled={english}>
     <aside className={'sidebar ' + (mobileNav ? 'open' : '')}>
       <div className="side-brand"><div className="side-logo"><img src="/iq-sport-icon.svg" alt="IQ SPORT"/></div><div><b>IQ SPORT</b><small>ISLAM QALA</small></div><button className="close-nav" onClick={() => setMobileNav(false)}><X/></button></div>
       <div className="side-caption">مدیریت سامانه</div>
@@ -487,7 +515,7 @@ export default function App() {
       <header className="dash-topbar"><button className="menu-btn" onClick={() => setMobileNav(true)}><Menu/></button><div className="crumb"><span>IQ SPORT</span><b>/</b>{displayLabels[section]}</div><div className="top-actions"><button className="icon-btn" title={tr('تازه‌سازی','Refresh')} onClick={refresh}><RefreshCw size={21}/></button><button className="icon-btn" title={tr('تغییر حالت','Toggle appearance')} onClick={() => setDark(!dark)}>{dark ? <Sun size={21}/> : <Moon size={21}/>}</button><div className="top-avatar">{(profile?.full_name || 'ک').slice(0,1)}</div></div></header>
       <div className="page-content">
         {notice && <div className="toast-note"><Check size={16}/>{notice}<button onClick={() => setNotice('')}><X size={15}/></button></div>}
-        <div className="page-heading"><div><span className="eyebrow">سامانه هوشمند فوتبال اسلام‌قلعه</span><h1>{labels[section]}</h1><p>{sectionSubtitle[section]}</p></div>{section !== 'overview' && allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={18}/> ثبت مورد جدید</button>}</div>
+        <div className="page-heading"><div><span className="eyebrow">سامانه هوشمند فوتبال اسلام‌قلعه</span><h1>{displayLabels[section]}</h1><p>{sectionSubtitle[section]}</p></div>{section !== 'overview' && allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={18}/> ثبت مورد جدید</button>}</div>
 
         {section === 'settings' ? <div className="settings-area">
           {settingsPage === 'menu' ? <div className="settings-grid settings-menu">
@@ -542,5 +570,5 @@ export default function App() {
       {formError && <div className="message">{formError}</div>}
       <div className="modal-actions"><button type="button" className="outline-btn" onClick={()=>setModal(false)}>انصراف</button><button className="primary-btn" disabled={busy}>{busy?'در حال ذخیره...':'ذخیره اطلاعات'}<Check size={17}/></button></div>
     </form></div>}
-  </main>
+  </Localized></main>
 }
