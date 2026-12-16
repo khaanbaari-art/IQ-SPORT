@@ -233,7 +233,6 @@ export default function App() {
       ...(editing && canAdminSharedTeams ? [{ key: 'is_approved', label: 'وضعیت تأیید', type: 'select', options: [{ value: 'true', label: 'تأیید و انتشار' }, { value: 'false', label: 'در انتظار تأیید' }] }] : [])
     ]
     if (section === 'players') return [
-      { key: 'player_code', label: 'کد اختصاصی بازیکن', placeholder: 'به‌صورت خودکار پس از ثبت ساخته می‌شود', disabled: true },
       { key: 'team_id', label: 'تیم', type: 'select', options: teamOptions, required: true },
       { key: 'full_name', label: 'نام بازیکن', required: true, placeholder: 'نام و نام خانوادگی بازیکن' },
       { key: 'shirt_number', label: 'شماره پیراهن', type: 'number', placeholder: 'مثلاً ۱۰' }, { key: 'position', label: 'پُست بازیکن', type: 'select', options: [{value:'دروازه‌بان',label:'دروازه‌بان'},{value:'مدافع',label:'مدافع'},{value:'هافبک',label:'هافبک'},{value:'مهاجم',label:'مهاجم'}] }
