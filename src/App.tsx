@@ -59,7 +59,6 @@ export default function App() {
   const [language, setLanguage] = useState(() => localStorage.getItem('iq-language') || 'fa')
   const [settingsPage, setSettingsPage] = useState('menu')
   const [mobileNav, setMobileNav] = useState(false)
-  const [settingsPage, setSettingsPage] = useState('menu')
   const english = language === 'en'
   const tr = (fa: string, en: string) => english ? en : fa
   const [selectedTeams, setSelectedTeams] = useState<string[]>([])
@@ -414,6 +413,8 @@ export default function App() {
     : section === 'members' ? isSuper
     : false
 
+  function openSettingsPage(page: string) { history.pushState({ settingsPage: page }, ''); setSettingsPage(page) }
+
   function openSection(next: Section) { history.pushState({ section: next }, ''); setSection(next); setSearch(''); setMobileNav(false); setNotice(''); if (next === 'settings') setSettingsPage('menu') }
 
   if (!session) return <main className="auth-layout">
@@ -486,11 +487,11 @@ export default function App() {
 
         {section === 'settings' ? <div className="settings-area">
           {settingsPage === 'menu' ? <div className="settings-grid settings-menu">
-            <button className="settings-card settings-option" onClick={() => setSettingsPage('account')}><div className="settings-icon"><UserCircle size={28}/></div><div><h3>{tr('حساب کاربری','Account')}</h3><p>{tr('مشاهده و مدیریت مشخصات حساب','View and manage your profile')}</p></div><ChevronLeft/></button>
-            <button className="settings-card settings-option" onClick={() => setSettingsPage('themes')}><div className="settings-icon"><Palette size={28}/></div><div><h3>{tr('تم‌ها و رنگ‌بندی','Themes & colors')}</h3><p>{tr('انتخاب از میان هشت رنگ سیستم','Choose from eight system colors')}</p></div><ChevronLeft/></button>
-            <button className="settings-card settings-option" onClick={() => setSettingsPage('icons')}><div className="settings-icon"><LayoutGrid size={28}/></div><div><h3>{tr('مدل آیکون‌ها','Icon styles')}</h3><p>{tr('تغییر ظاهر آیکون‌های سراسر برنامه','Change icons across the app')}</p></div><ChevronLeft/></button>
-            <button className="settings-card settings-option" onClick={() => setSettingsPage('language')}><div className="settings-icon"><Languages size={28}/></div><div><h3>{tr('زبان برنامه','App language')}</h3><p>{tr('فارسی و انگلیسی','Persian and English')}</p></div><ChevronLeft/></button>
-            <button className="settings-card settings-option" onClick={() => setSettingsPage('support')}><div className="settings-icon"><MessageCircle size={28}/></div><div><h3>{tr('ارتباط با سازنده','Contact developer')}</h3><p dir="ltr">0791884210</p></div><ChevronLeft/></button>
+            <button className="settings-card settings-option" onClick={() => openSettingsPage('account')}><div className="settings-icon"><UserCircle size={28}/></div><div><h3>{tr('حساب کاربری','Account')}</h3><p>{tr('مشاهده و مدیریت مشخصات حساب','View and manage your profile')}</p></div><ChevronLeft/></button>
+            <button className="settings-card settings-option" onClick={() => openSettingsPage('themes')}><div className="settings-icon"><Palette size={28}/></div><div><h3>{tr('تم‌ها و رنگ‌بندی','Themes & colors')}</h3><p>{tr('انتخاب از میان هشت رنگ سیستم','Choose from eight system colors')}</p></div><ChevronLeft/></button>
+            <button className="settings-card settings-option" onClick={() => openSettingsPage('icons')}><div className="settings-icon"><LayoutGrid size={28}/></div><div><h3>{tr('مدل آیکون‌ها','Icon styles')}</h3><p>{tr('تغییر ظاهر آیکون‌های سراسر برنامه','Change icons across the app')}</p></div><ChevronLeft/></button>
+            <button className="settings-card settings-option" onClick={() => openSettingsPage('language')}><div className="settings-icon"><Languages size={28}/></div><div><h3>{tr('زبان برنامه','App language')}</h3><p>{tr('فارسی و انگلیسی','Persian and English')}</p></div><ChevronLeft/></button>
+            <button className="settings-card settings-option" onClick={() => openSettingsPage('support')}><div className="settings-icon"><MessageCircle size={28}/></div><div><h3>{tr('ارتباط با سازنده','Contact developer')}</h3><p dir="ltr">0791884210</p></div><ChevronLeft/></button>
           </div> : <div className="settings-detail panel">
             <button className="settings-back" onClick={() => setSettingsPage('menu')}><ArrowLeft size={19}/>{tr('بازگشت به تنظیمات','Back to settings')}</button>
             {settingsPage === 'account' && <><div className="settings-detail-title"><UserCircle/><div><h2>{tr('حساب کاربری','Account')}</h2><p>{tr('مشخصات حساب واردشده','Signed-in account details')}</p></div></div><div className="account-summary"><b>{profile?.full_name || tr('کاربر','User')}</b><span>{user?.email || user?.phone || '—'}</span><span>{isSuper ? tr('مدیر کل سامانه','System administrator') : tr('حساب کاربری','User account')}</span><button className="outline-btn" onClick={() => supabase?.auth.signOut()}><LogOut size={17}/>{tr('خروج از حساب','Sign out')}</button></div></>}
