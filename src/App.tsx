@@ -503,6 +503,10 @@ export default function App() {
           </div>}
         </div> : section === 'overview' ? <>
           <div className="welcome-banner"><div><span>خوش آمدید، {profile?.full_name || 'ورزش‌دوست'}</span><h2>فوتبال اسلام‌قلعه،<br/><em>یک‌جا و هوشمند</em></h2><p>مسابقات، مجموعه‌ها و رقابت‌های ورزشی را از یک مرکز مدیریت کنید.</p></div><div className="banner-ball"><Volleyball size={96}/></div></div>
+          <div className="venue-showcase">
+            <article className="venue-photo"><img src="https://images.pexels.com/photos/28200679/pexels-photo-28200679.jpeg?auto=compress&cs=tinysrgb&w=1800" alt="نمای هوایی زمین فوتبال چمن" loading="lazy"/><div><span>{tr('مجموعه‌های ورزشی','Sports venues')}</span><b>{tr('زمین‌های چمن فوتبال','Football pitches')}</b></div></article>
+            <article className="venue-photo"><img src="https://images.pexels.com/photos/37097046/pexels-photo-37097046.jpeg?auto=compress&cs=tinysrgb&w=1800" alt="مسابقه فوتسال در سالن سرپوشیده" loading="lazy"/><div><span>{tr('ورزش‌های سالنی','Indoor sports')}</span><b>{tr('سالن‌های فوتسال','Futsal halls')}</b></div></article>
+          </div>
           <div className="stat-grid">
             <div className="stat-card"><div className="stat-icon gold"><Building2/></div><span>مجموعه‌های ورزشی</span><b>{count('venues')}</b><small>سالن و زمین چمن</small></div>
             <div className="stat-card"><div className="stat-icon blue"><ShieldCheck/></div><span>تیم‌های ثبت‌شده</span><b>{count('teams')}</b><small>{teams.filter(t=>t.is_approved).length} تیم تأییدشده</small></div>
