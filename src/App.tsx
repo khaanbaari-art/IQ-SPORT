@@ -5,6 +5,7 @@ import {
   CalendarCheck, Building2, RefreshCw, Shuffle, ListOrdered, Camera, Medal, Settings, MessageCircle, ExternalLink, Palette, Languages, LayoutGrid, UserCircle, ChevronLeft, Monitor
 } from 'lucide-react'
 import type { Session, User } from '@supabase/supabase-js'
+import { App as CapacitorApp } from '@capacitor/app'
 import { normalizeAfghanPhone, supabase } from './lib/supabase'
 
 type Row = Record<string, any>
@@ -72,7 +73,9 @@ export default function App() {
     const onBack = () => { if (modal) setModal(false); else if (mobileNav) setMobileNav(false); else if (section === 'settings' && settingsPage !== 'menu') setSettingsPage('menu'); else if (section !== 'overview') { setSection('overview'); setSearch('') } }
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onBack() }
     window.addEventListener('popstate', onBack); window.addEventListener('keydown', onKey)
-    return () => { window.removeEventListener('popstate', onBack); window.removeEventListener('keydown', onKey) }
+    let nativeHandle: { remove: () => Promise<void> } | undefined
+    void CapacitorApp.addListener('backButton', onBack).then(handle => { nativeHandle = handle })
+    return () => { window.removeEventListener('popstate', onBack); window.removeEventListener('keydown', onKey); void nativeHandle?.remove() }
   }, [modal, mobileNav, section, settingsPage])
   useEffect(() => { localStorage.setItem('iq-theme', theme) }, [theme])
   useEffect(() => { localStorage.setItem('iq-icons', iconStyle) }, [iconStyle])
