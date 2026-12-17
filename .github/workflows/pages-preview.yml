@@ -1,4 +1,5 @@
 name: IQ SPORT web preview
+# Deploy workflow runs from main; app source is built from the approved feature branch.
 
 on:
   push:
