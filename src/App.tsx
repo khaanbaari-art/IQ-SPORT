@@ -220,7 +220,9 @@ export default function App() {
   const refresh = async () => { if (user) await loadAll(user) }
 
   const openCreate = () => {
-    setEditing(null); setForm({}); setFormError(''); setUploadFile(null); setModal(true)
+    const now = new Date()
+    const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+    setEditing(null); setForm(section === 'matches' ? { match_date: today, match_time: '19:00', status: 'scheduled' } : {}); setFormError(''); setUploadFile(null); setModal(true)
   }
   const openVenueMatch = (venue: Row) => {
     const now = new Date()
