@@ -112,6 +112,11 @@ export default function App() {
   const [playerProfile, setPlayerProfile] = useState<Row | null>(null)
   const [newsDetail, setNewsDetail] = useState<Row | null>(null)
   const [matchDetail, setMatchDetail] = useState<Row | null>(null)
+  const [resultModal, setResultModal] = useState(false)
+  const [resultMatch, setResultMatch] = useState<Row | null>(null)
+  const [resultForm, setResultForm] = useState<Row>({ home_score: 0, away_score: 0, match_events: [], best_player_id: '', tournament_id: '' })
+  const [resultPhoto, setResultPhoto] = useState<File | null>(null)
+  const [resultBusy, setResultBusy] = useState(false)
   const [playerHistory, setPlayerHistory] = useState<Row[]>([])
   const [playerHistoryBusy, setPlayerHistoryBusy] = useState(false)
 
@@ -292,16 +297,12 @@ export default function App() {
     ]
     if (section === 'matches') return [
       { key: 'venue_id', label: 'مجموعه ورزشی', type: 'select', options: venueOptions, required: true },
-      { key: 'tournament_id', label: 'تورنمنت (اختیاری)', type: 'select', options: [{ value: '', label: 'بدون تورنمنت' }, ...tournamentOptions] },
-      { key: 'home_team_id', label: 'تیم میزبان', type: 'select', options: teamOptions, required: true },
-      { key: 'away_team_id', label: 'تیم مهمان', type: 'select', options: teamOptions, required: true },
+      { key: 'home_team_id', label: 'تیم اول', type: 'select', options: teamOptions, required: true },
+      { key: 'away_team_id', label: 'تیم دوم', type: 'select', options: teamOptions, required: true },
       { key: 'match_date', label: 'تاریخ بازی', type: 'date', required: true },
       { key: 'match_time', label: 'ساعت بازی (مدت: یک ساعت)', type: 'match-time', required: true },
-      { key: 'court_name', label: 'نام زمین / سالن' }, { key: 'round_name', label: 'مرحله / هفته' },
-      { key: 'status', label: 'وضعیت', type: 'select', options: [{ value: 'scheduled', label: 'برنامه‌ریزی‌شده' }, { value: 'live', label: 'زنده' }, { value: 'completed', label: 'تمام‌شده' }, { value: 'postponed', label: 'به‌تعویق‌افتاده' }, { value: 'cancelled', label: 'لغوشده' }] },
-      { key: 'home_score', label: 'گل میزبان', type: 'number' }, { key: 'away_score', label: 'گل مهمان', type: 'number' },
-      { key: 'best_player_id', label: 'بهترین بازیکن مسابقه', type: 'select', options: [{value:'',label:'انتخاب بازیکن'}, ...((data.players||[]) as Row[]).map(p=>({value:p.id,label:p.full_name+' · '+(teams.find(t=>t.id===p.team_id)?.name||'تیم')}))] },
-      { key: 'notes', label: 'یادداشت', type: 'textarea', wide: true }
+      { key: 'tournament_id', label: 'رویداد / جام مجموعه (اختیاری)', type: 'select', options: [{ value: '', label: 'بدون رویداد' }, ...tournamentOptions.filter(t => !form.venue_id || t.venue_id === form.venue_id)] },
+      { key: 'notes', label: 'یادداشت (اختیاری)', type: 'textarea', wide: true }
     ]
     if (section === 'bookings') return [
       { key: 'venue_id', label: 'مجموعه', type: 'select', options: venueOptions, required: true },
@@ -322,7 +323,7 @@ export default function App() {
       { key: 'caption', label: 'شرح تصویر' }
     ]
     return []
-  }, [section, venues, teams, tournaments, matches, editing, profile, memberships, profiles, data.players])
+  }, [section, venues, teams, tournaments, matches, editing, profile, memberships, profiles, data.players, form.venue_id])
 
   function matchTitle(m: Row, allTeams: Row[]) {
     const home = allTeams.find(t => t.id === m.home_team_id)?.name || 'تیم میزبان'
@@ -398,9 +399,12 @@ export default function App() {
         if (!editing && ![shiftDateKey(0), shiftDateKey(1)].includes(payload.match_date)) throw new Error('ثبت مسابقه فقط برای امروز و فردا امکان‌پذیر است.')
         payload.kickoff_at = new Date(payload.match_date + 'T' + payload.match_time + ':00').toISOString()
         delete payload.match_date; delete payload.match_time
-        payload.created_by = user.id; payload.status = payload.status || 'scheduled'
-        payload.match_events = Array.isArray(payload.match_events) ? payload.match_events : []
-        if (!payload.best_player_id) payload.best_player_id = null
+        payload.created_by = user.id; payload.status = editing?.status || 'scheduled'
+        payload.court_name = payload.court_name || venues.find(v => v.id === payload.venue_id)?.name || null
+        payload.match_events = Array.isArray(editing?.match_events) ? editing.match_events : []
+        payload.home_score = editing?.home_score ?? null; payload.away_score = editing?.away_score ?? null
+        payload.best_player_id = editing?.best_player_id || null
+        payload.best_player_photo_url = editing?.best_player_photo_url || null
       }
       if (section === 'tournaments') { payload.created_by = user.id; if (!payload.status) payload.status = 'draft' }
       if (section === 'bookings') { payload.booked_by = user.id; payload.status = 'pending' }
@@ -448,6 +452,42 @@ export default function App() {
       await refresh()
     } catch (error: any) { setFormError(prettyError(error)) }
     finally { setBusy(false) }
+  }
+
+  function openResultEditor(row: Row) {
+    setResultMatch(row)
+    setResultForm({ home_score: Number(row.home_score ?? 0), away_score: Number(row.away_score ?? 0), match_events: Array.isArray(row.match_events) ? row.match_events : [], best_player_id: row.best_player_id || '', tournament_id: row.tournament_id || '' })
+    setResultPhoto(null); setFormError(''); setResultModal(true)
+  }
+
+  async function saveMatchResult(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase || !user || !resultMatch) return
+    if (!canManageVenue(resultMatch.venue_id)) { setFormError('دسترسی ثبت نتیجه این مسابقه را ندارید.'); return }
+    setResultBusy(true); setFormError('')
+    try {
+      const homeScore = Number(resultForm.home_score), awayScore = Number(resultForm.away_score)
+      if (!Number.isInteger(homeScore) || !Number.isInteger(awayScore) || homeScore < 0 || awayScore < 0) throw new Error('تعداد گل‌های هر دو تیم باید عدد صفر یا بیشتر باشد.')
+      const validEvents = (Array.isArray(resultForm.match_events) ? resultForm.match_events : []).filter((ev: Row) => ev.type === 'goal' || ev.type === 'card')
+      const homeGoals = validEvents.filter((ev: Row) => ev.type === 'goal' && ev.team_id === resultMatch.home_team_id).reduce((n: number, ev: Row) => n + Number(ev.count || 1), 0)
+      const awayGoals = validEvents.filter((ev: Row) => ev.type === 'goal' && ev.team_id === resultMatch.away_team_id).reduce((n: number, ev: Row) => n + Number(ev.count || 1), 0)
+      if (homeGoals > homeScore || awayGoals > awayScore) throw new Error('تعداد گل‌زنان ثبت‌شده نمی‌تواند از نتیجه نهایی بیشتر باشد.')
+      const update: Row = { home_score: homeScore, away_score: awayScore, match_events: validEvents, best_player_id: resultForm.best_player_id || null, tournament_id: resultForm.tournament_id || null, status: 'completed' }
+      if (resultPhoto) update.best_player_photo_url = await uploadMedia(resultPhoto, resultMatch.venue_id)
+      const { error } = await supabase.from('matches').update(update).eq('id', resultMatch.id)
+      if (error) throw error
+      setResultModal(false); setMatchDetail(null); setResultPhoto(null); setNotice('نتیجه ثبت شد و مسابقه به‌صورت خودکار پایان‌یافته شد.')
+      await refresh()
+    } catch (error: any) { setFormError(prettyError(error)) }
+    finally { setResultBusy(false) }
+  }
+
+  async function deleteMatch(row: Row) {
+    if (!supabase || !canManageVenue(row.venue_id)) return
+    if (!confirm('آیا از حذف این مسابقه مطمئن هستید؟ این کار قابل بازگشت نیست.')) return
+    const { error } = await supabase.from('matches').delete().eq('id', row.id)
+    if (error) setNotice(prettyError(error))
+    else { setMatchDetail(null); setNotice('مسابقه حذف شد.'); await refresh() }
   }
 
   async function openPlayerProfile(row: Row) {
@@ -676,7 +716,19 @@ export default function App() {
       </div>
     </section>
 
-    {matchDetail && <div className="modal-backdrop player-profile-backdrop" onClick={e=>{if(e.target===e.currentTarget)setMatchDetail(null)}}><article className="edit-modal match-detail-modal"><div className="modal-head"><div><span className="eyebrow">مسابقه IQ SPORT</span><h2>جزئیات مسابقه</h2></div><button type="button" className="icon-btn" onClick={()=>setMatchDetail(null)}><X/></button></div><div className="match-detail-scoreboard">{[teams.find(t=>t.id===matchDetail.home_team_id),teams.find(t=>t.id===matchDetail.away_team_id)].map((team,i:number)=><div className="match-detail-team" key={i}><div className="match-detail-logo">{team?.logo_url?<img src={team.logo_url}/>:<ShieldCheck/>}</div><b>{team?.name||'تیم'}</b></div>)}<strong>{matchDetail.status==='completed'||matchDetail.status==='live'?(String(matchDetail.home_score??0)+' : '+String(matchDetail.away_score??0)):'VS'}</strong></div><div className="match-detail-meta"><span><CalendarDays/> {faDate(matchDetail.kickoff_at,language)}</span><span><Clock/> {matchDetail.kickoff_at?new Date(matchDetail.kickoff_at).toLocaleTimeString('fa-AF',{hour:'2-digit',minute:'2-digit'}):'ساعت تعیین نشده'}</span><span><MapPin/> {matchDetail.court_name||venueName(matchDetail.venue_id)}</span><span className="pill">{statusLabel[matchDetail.status]||matchDetail.status}</span></div>{matchDetail.status==='completed' && <><h3>گل‌زنان مسابقه</h3>{(matchDetail.match_events||[]).filter((ev:Row)=>ev.type==='goal').map((ev:Row,i:number)=><p key={i}>{ev.player_name} · {teamName(ev.team_id)} · {ev.minute?('دقیقه '+ev.minute):''} {ev.count>1?('('+ev.count+' گل)'):''}</p>)}<h3>کارت‌های بازیکنان</h3>{(matchDetail.match_events||[]).filter((ev:Row)=>ev.type==='card').map((ev:Row,i:number)=><p key={i}>{ev.card==='red'?'کارت قرمز':'کارت زرد'} · {ev.player_name} · {teamName(ev.team_id)}</p>)}{matchDetail.best_player_id&&<div className="best-player-view"><h3>بهترین بازیکن مسابقه</h3>{matchDetail.best_player_photo_url&&<img src={matchDetail.best_player_photo_url}/>}<b>{(data.players||[]).find((p:Row)=>p.id===matchDetail.best_player_id)?.full_name||'بازیکن منتخب'}</b></div>}</>}{matchDetail.status!=='completed'&&<p>این مسابقه هنوز پایان نیافته است؛ زمان و محل برگزاری را در بالا ببینید.</p>}{(isSuper||canManageVenue(matchDetail.venue_id))&&<button className="primary-btn" onClick={()=>{const row=matchDetail;setMatchDetail(null);setSection('matches');openEdit(row)}}><Pencil size={16}/> ثبت / ویرایش نتیجه مسابقه</button>}<div className="modal-actions"><button className="outline-btn" onClick={()=>setMatchDetail(null)}>بازگشت به مسابقات</button></div></article></div>}
+    {matchDetail && <div className="modal-backdrop player-profile-backdrop" onClick={e=>{if(e.target===e.currentTarget)setMatchDetail(null)}}><article className="edit-modal match-detail-modal"><div className="modal-head"><div><span className="eyebrow">مسابقه IQ SPORT</span><h2>جزئیات مسابقه</h2></div><button type="button" className="icon-btn" onClick={()=>setMatchDetail(null)}><X/></button></div><div className="match-detail-scoreboard">{[teams.find(t=>t.id===matchDetail.home_team_id),teams.find(t=>t.id===matchDetail.away_team_id)].map((team,i:number)=><div className="match-detail-team" key={i}><div className="match-detail-logo">{team?.logo_url?<img src={team.logo_url}/>:<ShieldCheck/>}</div><b>{team?.name||'تیم'}</b></div>)}<strong>{matchDetail.status==='completed'||matchDetail.status==='live'?(String(matchDetail.home_score??0)+' : '+String(matchDetail.away_score??0)):'VS'}</strong></div><div className="match-detail-meta"><span><CalendarDays/> {faDate(matchDetail.kickoff_at,language)}</span><span><Clock/> {matchDetail.kickoff_at?new Date(matchDetail.kickoff_at).toLocaleTimeString('fa-AF',{hour:'2-digit',minute:'2-digit'}):'ساعت تعیین نشده'}</span><span><MapPin/> {matchDetail.court_name||venueName(matchDetail.venue_id)}</span><span className="pill">{statusLabel[matchDetail.status]||matchDetail.status}</span></div>{matchDetail.status==='completed' && <><h3>گل‌زنان مسابقه</h3>{(matchDetail.match_events||[]).filter((ev:Row)=>ev.type==='goal').map((ev:Row,i:number)=><p key={i}>{ev.player_name} · {teamName(ev.team_id)} · {ev.minute?('دقیقه '+ev.minute):''} {ev.count>1?('('+ev.count+' گل)'):''}</p>)}<h3>کارت‌های بازیکنان</h3>{(matchDetail.match_events||[]).filter((ev:Row)=>ev.type==='card').map((ev:Row,i:number)=><p key={i}>{ev.card==='red'?'کارت قرمز':'کارت زرد'} · {ev.player_name} · {teamName(ev.team_id)}</p>)}{matchDetail.best_player_id&&<div className="best-player-view"><h3>بهترین بازیکن مسابقه</h3>{matchDetail.best_player_photo_url&&<img src={matchDetail.best_player_photo_url}/>}<b>{(data.players||[]).find((p:Row)=>p.id===matchDetail.best_player_id)?.full_name||'بازیکن منتخب'}</b></div>}</>}{matchDetail.status!=='completed'&&<p>این مسابقه هنوز پایان نیافته است؛ زمان و محل برگزاری را در بالا ببینید.</p>}{canManageVenue(matchDetail.venue_id)&&<div className="modal-actions"><button className="primary-btn" onClick={()=>openResultEditor(matchDetail)}><Pencil size={16}/> ثبت / ویرایش نتیجه مسابقه</button><button className="outline-btn danger-btn" onClick={()=>void deleteMatch(matchDetail)}><Trash2 size={16}/> حذف مسابقه</button></div>}<div className="modal-actions"><button className="outline-btn" onClick={()=>setMatchDetail(null)}>بازگشت به مسابقات</button></div></article></div>}
+    {resultModal && resultMatch && <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget&&!resultBusy)setResultModal(false)}}><form className="edit-modal" onSubmit={saveMatchResult}>
+      <div className="modal-head"><div><span className="eyebrow">گزارش مسابقه</span><h2>ثبت نتیجه و رویدادها</h2><p>{matchTitle(resultMatch, teams)}</p></div><button type="button" className="icon-btn" onClick={()=>setResultModal(false)}><X/></button></div>
+      <div className="form-grid"><label>گل {teams.find(t=>t.id===resultMatch.home_team_id)?.name || 'تیم اول'}<input type="number" min="0" step="1" required value={resultForm.home_score} onChange={e=>setResultForm(old=>({...old,home_score:e.target.value}))}/></label><label>گل {teams.find(t=>t.id===resultMatch.away_team_id)?.name || 'تیم دوم'}<input type="number" min="0" step="1" required value={resultForm.away_score} onChange={e=>setResultForm(old=>({...old,away_score:e.target.value}))}/></label>
+      <label className="wide">رویداد / جام مجموعه (اختیاری)<select value={resultForm.tournament_id} onChange={e=>setResultForm(old=>({...old,tournament_id:e.target.value}))}><option value="">بدون رویداد</option>{tournaments.filter(t=>t.venue_id===resultMatch.venue_id).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+      <label className="wide">بهترین بازیکن<select value={resultForm.best_player_id} onChange={e=>setResultForm(old=>({...old,best_player_id:e.target.value}))}><option value="">انتخاب بازیکن</option>{(data.players||[]).filter((p:Row)=>[resultMatch.home_team_id,resultMatch.away_team_id].includes(p.team_id)).map((p:Row)=><option key={p.id} value={p.id}>{p.full_name} · {teamName(p.team_id)}</option>)}</select></label>
+      <div className="wide match-event-editor"><h3>گل‌زنان و کارت‌ها</h3>{(resultForm.match_events||[]).map((ev:Row,i:number)=><div className="match-event-row" key={i}><span>{ev.type==='goal'?'گل':'کارت'} · {ev.player_name} · {teamName(ev.team_id)} {ev.type==='goal'?'· '+(ev.count||1)+' گل':('· '+(ev.card==='red'?'قرمز':'زرد'))}</span><button type="button" onClick={()=>setResultForm(old=>({...old,match_events:old.match_events.filter((_:Row,j:number)=>j!==i)}))}><Trash2 size={15}/></button></div>)}
+      <div className="form-grid"><label>نوع رویداد<select id="result-event-type"><option value="goal">گل</option><option value="card">کارت</option></select></label><label>بازیکن<select id="result-event-player"><option value="">انتخاب بازیکن</option>{(data.players||[]).filter((p:Row)=>[resultMatch.home_team_id,resultMatch.away_team_id].includes(p.team_id)).map((p:Row)=><option key={p.id} value={p.id}>{p.full_name} · {teamName(p.team_id)}</option>)}</select></label><label>دقیقه (اختیاری)<input id="result-event-minute" type="number" min="0" max="150"/></label><label>تعداد گل<input id="result-event-count" type="number" min="1" max="10" defaultValue="1"/></label><label>نوع کارت<select id="result-event-card"><option value="yellow">زرد</option><option value="red">قرمز</option></select></label></div>
+      <button type="button" className="outline-btn" onClick={()=>{const type=(document.getElementById('result-event-type') as HTMLSelectElement).value;const playerId=(document.getElementById('result-event-player') as HTMLSelectElement).value;const player=(data.players||[]).find((p:Row)=>p.id===playerId);if(!player){setFormError('بازیکن را انتخاب کنید.');return}const minute=(document.getElementById('result-event-minute') as HTMLInputElement).value;const count=Number((document.getElementById('result-event-count') as HTMLInputElement).value||1);const card=(document.getElementById('result-event-card') as HTMLSelectElement).value;setResultForm(old=>({...old,match_events:[...(old.match_events||[]),{type,player_id:player.id,player_name:player.full_name,team_id:player.team_id,minute:minute?Number(minute):null,count:type==='goal'?count:1,card:type==='card'?card:null}]}));setFormError('')}}><Plus size={15}/> افزودن رویداد</button></div>
+      <label className="wide upload-field"><span>عکس بهترین بازیکن (اختیاری)</span><div><ImagePlus/><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setResultPhoto(e.target.files?.[0]||null)}/></div>{resultPhoto&&<small>{resultPhoto.name}</small>}</label></div>
+      {formError&&<div className="message">{formError}</div>}<div className="form-hint">با ذخیره نتیجه، وضعیت مسابقه به‌صورت خودکار «پایان‌یافته» می‌شود.</div>
+      <div className="modal-actions"><button type="button" className="outline-btn" disabled={resultBusy} onClick={()=>setResultModal(false)}>انصراف</button><button className="primary-btn" disabled={resultBusy}>{resultBusy?'در حال ثبت...':'ثبت نتیجه و پایان مسابقه'}<Check size={17}/></button></div>
+    </form></div>}
     {newsDetail && <div className="modal-backdrop player-profile-backdrop" onClick={e=>{if(e.target===e.currentTarget)setNewsDetail(null)}}><article className="edit-modal news-detail-modal">
       <div className="modal-head"><div><span className="eyebrow">خبر ورزشی IQ SPORT</span><h2>{newsDetail.title}</h2></div><button type="button" className="icon-btn" onClick={()=>setNewsDetail(null)}><X/></button></div>
       {newsDetail.image_url && <img className="news-detail-image" src={newsDetail.image_url} alt={newsDetail.title}/>}
@@ -722,7 +774,7 @@ export default function App() {
         {['venues','teams','players','gallery','tournaments'].includes(section) && <label className="wide upload-field"><span>تصویر / لوگو</span><div><ImagePlus/><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setUploadFile(e.target.files?.[0] || null)}/></div>{uploadFile && <small>{uploadFile.name}</small>}</label>}
       </div>
       {section === 'matches' && <div className="form-hint wide">با انتخاب ساعت شروع، زمان بازی به‌صورت خودکار یک ساعت در نظر گرفته می‌شود. فقط تیم‌های تأییدشده در فهرست نمایش داده می‌شوند.</div>}
-      {section === 'matches' && <div className="match-event-editor wide"><h3>ثبت گل‌زنان و کارت‌های مسابقه</h3>{(Array.isArray(form.match_events)?form.match_events:[]).map((ev:Row,i)=><div className="match-event-row" key={i}><span>{ev.type==='goal'?'گل':'کارت'} · {ev.player_name} · {teamName(ev.team_id)}</span><button type="button" onClick={()=>setField('match_events',(form.match_events||[]).filter((_:Row,j:number)=>j!==i))}><Trash2 size={15}/></button></div>)}<label>رویداد<select id="match-event-type"><option value="goal">گل</option><option value="card">کارت</option></select></label><label>بازیکن<select id="match-event-player"><option value="">انتخاب بازیکن</option>{(data.players||[]).filter((p:Row)=>[form.home_team_id,form.away_team_id].includes(p.team_id)).map((p:Row)=><option value={p.id}>{p.full_name}</option>)}</select></label><label>دقیقه<input id="match-event-minute" type="number" min="0" max="150"/></label><label>تعداد گل<input id="match-event-count" type="number" min="1" max="10" defaultValue="1"/></label><label>کارت<select id="match-event-card"><option value="yellow">زرد</option><option value="red">قرمز</option></select></label><button type="button" className="outline-btn" onClick={()=>{const type=(document.getElementById('match-event-type') as HTMLSelectElement).value;const id=(document.getElementById('match-event-player') as HTMLSelectElement).value;const p=(data.players||[]).find((x:Row)=>x.id===id);if(!p){setFormError('بازیکن را انتخاب کنید.');return}const minute=(document.getElementById('match-event-minute') as HTMLInputElement).value;const count=Number((document.getElementById('match-event-count') as HTMLInputElement).value||1);const card=(document.getElementById('match-event-card') as HTMLSelectElement).value;setField('match_events',[...(form.match_events||[]),{type,player_id:p.id,player_name:p.full_name,team_id:p.team_id,minute,count:type==='goal'?count:1,card:type==='card'?card:null}]);setFormError('')}}><Plus size={15}/> افزودن رویداد</button><label className="wide upload-field"><span>عکس بهترین بازیکن مسابقه</span><div><ImagePlus/><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setUploadFile(e.target.files?.[0]||null)}/></div>{uploadFile&&<small>{uploadFile.name}</small>}</label></div>}
+      {false && section === 'matches' && <div className="match-event-editor wide"><h3>ثبت گل‌زنان و کارت‌های مسابقه</h3>{(Array.isArray(form.match_events)?form.match_events:[]).map((ev:Row,i)=><div className="match-event-row" key={i}><span>{ev.type==='goal'?'گل':'کارت'} · {ev.player_name} · {teamName(ev.team_id)}</span><button type="button" onClick={()=>setField('match_events',(form.match_events||[]).filter((_:Row,j:number)=>j!==i))}><Trash2 size={15}/></button></div>)}<label>رویداد<select id="match-event-type"><option value="goal">گل</option><option value="card">کارت</option></select></label><label>بازیکن<select id="match-event-player"><option value="">انتخاب بازیکن</option>{(data.players||[]).filter((p:Row)=>[form.home_team_id,form.away_team_id].includes(p.team_id)).map((p:Row)=><option value={p.id}>{p.full_name}</option>)}</select></label><label>دقیقه<input id="match-event-minute" type="number" min="0" max="150"/></label><label>تعداد گل<input id="match-event-count" type="number" min="1" max="10" defaultValue="1"/></label><label>کارت<select id="match-event-card"><option value="yellow">زرد</option><option value="red">قرمز</option></select></label><button type="button" className="outline-btn" onClick={()=>{const type=(document.getElementById('match-event-type') as HTMLSelectElement).value;const id=(document.getElementById('match-event-player') as HTMLSelectElement).value;const p=(data.players||[]).find((x:Row)=>x.id===id);if(!p){setFormError('بازیکن را انتخاب کنید.');return}const minute=(document.getElementById('match-event-minute') as HTMLInputElement).value;const count=Number((document.getElementById('match-event-count') as HTMLInputElement).value||1);const card=(document.getElementById('match-event-card') as HTMLSelectElement).value;setField('match_events',[...(form.match_events||[]),{type,player_id:p.id,player_name:p.full_name,team_id:p.team_id,minute,count:type==='goal'?count:1,card:type==='card'?card:null}]);setFormError('')}}><Plus size={15}/> افزودن رویداد</button><label className="wide upload-field"><span>عکس بهترین بازیکن مسابقه</span><div><ImagePlus/><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setUploadFile(e.target.files?.[0]||null)}/></div>{uploadFile&&<small>{uploadFile.name}</small>}</label></div>}
       {section === 'venues' && (form.latitude || form.longitude) && <div className="form-hint"><a className="text-link" href={venueMapUrl(form)} target="_blank" rel="noopener noreferrer">باز کردن این مختصات در گوگل‌مپ</a><small>پس از ذخیره، موقعیت مجموعه نیز به‌صورت خودکار به نقشه وصل می‌شود.</small></div>}
       {section==='teams' && !editing && <p className="form-hint">تیم یک‌بار در سامانه ثبت می‌شود و پس از تأیید مدیر، تمام مجموعه‌ها می‌توانند از آن استفاده کنند.</p>}
       {formError && <div className="message">{formError}</div>}
