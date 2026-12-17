@@ -114,9 +114,6 @@ export default function App() {
   const [matchDetail, setMatchDetail] = useState<Row | null>(null)
   const [playerHistory, setPlayerHistory] = useState<Row[]>([])
   const [playerHistoryBusy, setPlayerHistoryBusy] = useState(false)
-  const homeDayOffset = homeMatchDay === 'yesterday' ? -1 : homeMatchDay === 'tomorrow' ? 1 : 0
-  const homeDayDate = shiftDateKey(homeDayOffset)
-  const homeDayMatches = matches.filter(m => matchDateKey(m.kickoff_at) === homeDayDate).sort((a,b)=>new Date(a.kickoff_at).getTime()-new Date(b.kickoff_at).getTime())
 
   const user = session?.user ?? null
   useEffect(() => {
@@ -140,6 +137,9 @@ export default function App() {
   const venues = data.venues || []
   const teams = data.teams || []
   const matches = data.matches || []
+  const homeDayOffset = homeMatchDay === 'yesterday' ? -1 : homeMatchDay === 'tomorrow' ? 1 : 0
+  const homeDayDate = shiftDateKey(homeDayOffset)
+  const homeDayMatches = matches.filter(m => matchDateKey(m.kickoff_at) === homeDayDate).sort((a,b)=>new Date(a.kickoff_at).getTime()-new Date(b.kickoff_at).getTime())
   const tournaments = data.tournaments || []
 
   useEffect(() => {
