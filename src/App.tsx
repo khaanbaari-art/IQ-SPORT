@@ -366,7 +366,18 @@ export default function App() {
       if (section === 'matches') { payload.created_by = user.id; payload.match_events = Array.isArray(payload.match_events) ? payload.match_events : []; if (!payload.best_player_id) payload.best_player_id = null }
       if (section === 'tournaments') { payload.created_by = user.id; if (!payload.status) payload.status = 'draft' }
       if (section === 'bookings') { payload.booked_by = user.id; payload.status = 'pending' }
-      if (section === 'gallery') { payload.uploaded_by = user.id; payload.media_type = 'image' }
+      if (section === 'gallery') {
+        payload.uploaded_by = user.id
+        payload.media_type = 'image'
+        if (uploadFile) {
+          if (!payload.venue_id) throw new Error('برای بارگذاری تصویر، مجموعه ورزشی را مشخص کنید.')
+          // Upload first: gallery_items.media_url is NOT NULL, so the URL must
+          // be present in the initial INSERT rather than added in a later UPDATE.
+          payload.media_url = await uploadMedia(uploadFile, payload.venue_id)
+        } else if (!payload.media_url) {
+          throw new Error('لطفاً تصویر گالری را انتخاب کنید.')
+        }
+      }
       if (section === 'players') payload.is_active = true
       if (section === 'matches' && payload.home_team_id === payload.away_team_id) throw new Error('تیم میزبان و مهمان باید متفاوت باشند.')
       if (section === 'bookings') {
@@ -386,7 +397,7 @@ export default function App() {
         const member = await supabase.from('venue_members').insert({ venue_id: saved.id, user_id: user.id, role: 'owner' })
         if (member.error) console.warn('venue owner membership', member.error)
       }
-      if (uploadFile && saved?.id && ['venues','teams','players','gallery','tournaments','matches'].includes(section)) {
+      if (uploadFile && saved?.id && ['venues','teams','players','tournaments','matches'].includes(section)) {
         const selectedTeam = section === 'players' ? teams.find(t => t.id === payload.team_id) : null
         const venueId = section === 'venues' ? saved.id : section === 'teams' ? (payload.venue_id || 'global-teams') : section === 'players' ? (selectedTeam ? (selectedTeam.venue_id || 'global-teams') : null) : payload.venue_id
         if (!venueId) throw new Error(section === 'players' ? 'ابتدا تیم بازیکن را انتخاب کنید.' : 'مجموعه ورزشی را مشخص کنید.')
