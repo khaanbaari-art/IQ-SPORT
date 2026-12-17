@@ -5,7 +5,6 @@ on:
   push:
     branches:
       - main
-      - feature/iq-sport-design-settings-i18n
   workflow_dispatch:
 
 permissions:
