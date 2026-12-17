@@ -238,3 +238,57 @@ html,body,#root{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
  .home-image-only{min-height:calc(100dvh - 72px - 28px)}
  .home-image-only img{max-height:calc(100dvh - 72px - 28px)}
 }
+
+
+/* Daily fixtures and large home navigation */
+.home-image-only{width:100%;height:clamp(180px,28vw,300px);min-height:0!important;display:flex;align-items:center;justify-content:center;padding:0;margin:0 0 20px;overflow:hidden;border-radius:20px;background:var(--surface)}
+.home-image-only img{display:block;width:100%;height:100%;max-height:none!important;object-fit:cover;object-position:center}
+.home-fixtures{margin:0 0 22px;padding:20px}
+.home-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px;color:var(--gold)}
+.home-section-heading h2{font-size:18px;color:var(--text);margin:4px 0 0}
+.home-day-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:15px}
+.home-day-tabs button{min-width:0;border:1px solid var(--line);border-radius:13px;background:var(--surface2);color:var(--text);padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.home-day-tabs button b{font-size:14px}
+.home-day-tabs button small{font-size:10px;color:var(--muted)}
+.home-day-tabs button.active{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--surface));box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 15%,transparent)}
+.home-fixture-list{display:grid;gap:10px}
+.home-fixture-card{width:100%;border:1px solid var(--line);border-radius:15px;background:var(--surface2);color:var(--text);padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;text-align:center}
+.home-fixture-team{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
+.home-fixture-team b{font-size:12px;max-width:100%;overflow-wrap:anywhere}
+.home-team-badge{width:48px;height:48px;border-radius:14px;background:var(--surface);display:grid;place-items:center;color:var(--gold);overflow:hidden}
+.home-team-badge img{width:100%;height:100%;object-fit:contain}
+.home-fixture-center{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:100px}
+.home-fixture-center strong{font-size:22px;color:var(--gold);direction:ltr}
+.home-fixture-center small{font-size:10px;color:var(--muted);white-space:nowrap}
+.home-fixture-venue{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:5px;padding-top:9px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.home-fixture-empty{min-height:130px;border:1px dashed var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:var(--muted);padding:20px}
+.home-fixture-empty svg{color:var(--gold)}
+.home-fixture-empty b{font-size:13px;color:var(--text)}
+.home-fixture-empty span{font-size:11px}
+.home-shortcuts{margin:0 0 20px}
+.home-shortcuts .home-section-heading{padding:0 3px}
+.home-shortcut-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.home-shortcut-grid button{min-height:112px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);padding:14px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;position:relative;box-shadow:0 5px 16px #0b302008}
+.home-shortcut-grid button>span{width:52px;height:52px;border-radius:16px;background:color-mix(in srgb,var(--gold) 13%,var(--surface2));color:var(--gold);display:grid;place-items:center}
+.home-shortcut-grid button b{font-size:12px;text-align:center}
+.home-shortcut-grid button>svg{position:absolute;left:8px;top:8px;color:var(--muted)}
+.home-shortcut-grid button:active{transform:scale(.98)}
+@media(max-width:900px){
+ .home-image-only{height:clamp(155px,42vw,235px);min-height:0!important;margin-bottom:15px}
+ .home-fixtures{padding:14px;margin-bottom:18px}
+ .home-section-heading h2{font-size:16px}
+ .home-day-tabs{gap:6px}
+ .home-day-tabs button{padding:10px 5px}
+ .home-day-tabs button b{font-size:13px}
+ .home-day-tabs button small{font-size:9px}
+ .home-fixture-card{padding:11px 8px;gap:6px}
+ .home-team-badge{width:40px;height:40px}
+ .home-fixture-team b{font-size:10px}
+ .home-fixture-center{min-width:88px}
+ .home-fixture-center strong{font-size:19px}
+ .home-fixture-center small{font-size:9px}
+ .home-shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .home-shortcut-grid button{min-height:104px;padding:12px 8px}
+ .home-shortcut-grid button>span{width:48px;height:48px}
+ .home-shortcut-grid button b{font-size:11px}
+}
