@@ -54,6 +54,9 @@ const tableFor: Partial<Record<Section, string>> = {
   venues: 'venues', teams: 'teams', players: 'players', matches: 'matches',
   tournaments: 'tournaments', bookings: 'venue_bookings', gallery: 'gallery_items', news: 'news', members: 'venue_members'
 }
+const localDateKey = (date: Date) => [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-')
+const matchDateKey = (value?: string) => value ? localDateKey(new Date(value)) : ''
+const shiftDateKey = (offset: number) => { const d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+offset); return localDateKey(d) }
 const faDate = (value?: string, language: string = 'fa') => value ? new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'fa-IR-u-ca-persian', { dateStyle: 'medium', timeStyle: value.includes('T') ? 'short' : undefined }).format(new Date(value)) : '—'
 const solarToday = (date = new Date()) => { const parts = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year:'numeric', month:'numeric', day:'numeric', weekday:'long' }).formatToParts(date); const part = (type:string) => parts.find(p=>p.type===type)?.value || ''; return `${part('year')}/${part('month')}/${part('day')} ${part('weekday')}` }
 const toLocalInput = (value?: string) => value ? new Date(value).toISOString().slice(0, 16) : ''
@@ -76,6 +79,7 @@ export default function App() {
   const [message, setMessage] = useState('')
   const [profile, setProfile] = useState<Row | null>(null)
   const [section, setSection] = useState<Section>('overview')
+  const [homeMatchDay, setHomeMatchDay] = useState<'yesterday'|'today'|'tomorrow'>('today')
   const [data, setData] = useState<Record<string, Row[]>>({})
   const [memberships, setMemberships] = useState<Row[]>([])
   const [profiles, setProfiles] = useState<Row[]>([])
@@ -110,6 +114,9 @@ export default function App() {
   const [matchDetail, setMatchDetail] = useState<Row | null>(null)
   const [playerHistory, setPlayerHistory] = useState<Row[]>([])
   const [playerHistoryBusy, setPlayerHistoryBusy] = useState(false)
+  const homeDayOffset = homeMatchDay === 'yesterday' ? -1 : homeMatchDay === 'tomorrow' ? 1 : 0
+  const homeDayDate = shiftDateKey(homeDayOffset)
+  const homeDayMatches = matches.filter(m => matchDateKey(m.kickoff_at) === homeDayDate).sort((a,b)=>new Date(a.kickoff_at).getTime()-new Date(b.kickoff_at).getTime())
 
   const user = session?.user ?? null
   useEffect(() => {
@@ -388,6 +395,7 @@ export default function App() {
         const awayTeam = teams.find(t => t.id === payload.away_team_id && t.is_approved && t.is_active !== false)
         if (!homeTeam || !awayTeam) throw new Error('فقط تیم‌های تأییدشده و فعال قابل انتخاب هستند.')
         if (!payload.match_date || !payload.match_time) throw new Error('تاریخ و ساعت بازی را انتخاب کنید.')
+        if (!editing && ![shiftDateKey(0), shiftDateKey(1)].includes(payload.match_date)) throw new Error('ثبت مسابقه فقط برای امروز و فردا امکان‌پذیر است.')
         payload.kickoff_at = new Date(payload.match_date + 'T' + payload.match_time + ':00').toISOString()
         delete payload.match_date; delete payload.match_time
         payload.created_by = user.id; payload.status = payload.status || 'scheduled'
@@ -651,6 +659,14 @@ export default function App() {
           <div className="home-image-only">
             <img src="https://d2ol7oe51mr4n9.cloudfront.net/user_3NJTM0MhMXUNSjuZL3Svjk5xM8e/8274a322-2da3-4022-8500-6d9f38c0e2f7.png" alt="زمین چمن و سالن فوتسال IQ SPORT" loading="eager"/>
           </div>
+          <section className="home-fixtures panel">
+            <div className="home-section-heading"><div><span className="eyebrow">برنامه روزانه IQ SPORT</span><h2>بازی‌های دیروز، امروز و فردا</h2></div><CalendarDays size={23}/></div>
+            <div className="home-day-tabs" role="tablist" aria-label="روز مسابقات">
+              {([{id:'yesterday',label:'دیروز',offset:-1},{id:'today',label:'امروز',offset:0},{id:'tomorrow',label:'فردا',offset:1}] as const).map(day=>{const d=new Date();d.setDate(d.getDate()+day.offset);return <button key={day.id} role="tab" aria-selected={homeMatchDay===day.id} className={homeMatchDay===day.id?'active':''} onClick={()=>setHomeMatchDay(day.id)}><b>{day.label}</b><small>{solarToday(d)}</small></button>})}
+            </div>
+            {homeDayMatches.length ? <div className="home-fixture-list">{homeDayMatches.map(match=>{const h=teams.find(t=>t.id===match.home_team_id),a=teams.find(t=>t.id===match.away_team_id);const start=new Date(match.kickoff_at);const end=new Date(start.getTime()+3600000);return <button className="home-fixture-card" key={match.id} onClick={()=>setMatchDetail(match)}><div className="home-fixture-team"><span className="home-team-badge">{h?.logo_url?<img src={h.logo_url}/>:<ShieldCheck/>}</span><b>{h?.name||'تیم میزبان'}</b></div><div className="home-fixture-center"><strong>{match.status==='completed'||match.status==='live'?String(match.home_score??0)+' : '+String(match.away_score??0):'VS'}</strong><small>{start.toLocaleTimeString('fa-AF',{hour:'numeric',minute:'2-digit'})} تا {end.toLocaleTimeString('fa-AF',{hour:'numeric',minute:'2-digit'})}</small><span className="pill">{statusLabel[match.status]||match.status}</span></div><div className="home-fixture-team"><span className="home-team-badge">{a?.logo_url?<img src={a.logo_url}/>:<ShieldCheck/>}</span><b>{a?.name||'تیم مهمان'}</b></div><div className="home-fixture-venue"><MapPin size={14}/>{match.court_name||venueName(match.venue_id)}</div></button>})}</div> : <div className="home-fixture-empty"><CalendarDays size={28}/><b>برای {homeMatchDay==='yesterday'?'دیروز':homeMatchDay==='today'?'امروز':'فردا'} مسابقه‌ای ثبت نشده است.</b><span>بازی‌های ثبت‌شده توسط همه چمن‌ها و سالن‌ها در این قسمت نمایش داده می‌شوند.</span></div>}
+          </section>
+          <section className="home-shortcuts"><div className="home-section-heading"><div><span className="eyebrow">دسترسی سریع</span><h2>بخش‌های اصلی برنامه</h2></div><LayoutGrid size={23}/></div><div className="home-shortcut-grid">{([{key:'venues',label:'چمن‌ها و سالن‌ها',Icon:Building2},{key:'matches',label:'مسابقات',Icon:Volleyball},{key:'teams',label:'تیم‌ها',Icon:ShieldCheck},{key:'tournaments',label:'لیگ‌ها و جام‌ها',Icon:Trophy},{key:'players',label:'بازیکنان',Icon:Users},{key:'bookings',label:'رزرو زمین',Icon:CalendarCheck},{key:'gallery',label:'گالری تصاویر',Icon:Camera},{key:'settings',label:'تنظیمات',Icon:Settings}] as const).map(item=><button key={item.key} onClick={()=>openSection(item.key)}><span><item.Icon size={29}/></span><b>{item.label}</b><ChevronLeft size={17}/></button>)}</div></section>
         </> : <>
           <div className="toolbar"><div className="search-box"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جستجو در این بخش..."/></div><span className="result-count">{currentRows.length} مورد</span></div>
           {section === 'tournaments' && tournaments.some(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)) && <div className="standings-grid">{tournaments.filter(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)).map(t => <div className="panel standings-panel" key={t.id}><div className="panel-head"><div><h3>جدول امتیازات · {t.name}</h3><p>بر پایه نتایج مسابقات پایان‌یافته</p></div><Medal size={19}/></div><div className="table-scroll"><table className="standings-table"><thead><tr><th>تیم</th><th>ب</th><th>و</th><th>م</th><th>ش</th><th>تفاضل</th><th>امتیاز</th></tr></thead><tbody>{getStandings(t.id).map((row, index) => <tr key={row.id}><td><b>{index + 1}. {row.name}</b><small>{row.group !== '—' ? 'گروه ' + row.group : ''}</small></td><td>{row.played}</td><td>{row.won}</td><td>{row.drawn}</td><td>{row.lost}</td><td>{row.difference}</td><td className="points">{row.points}</td></tr>)}</tbody></table></div></div>)}</div>}
