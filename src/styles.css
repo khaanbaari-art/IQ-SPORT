@@ -29,3 +29,28 @@
 .settings-card h3{margin:2px 0 8px;font-size:15px}.settings-card p{font-size:12px;line-height:2;color:var(--muted);margin:0 0 12px}.settings-phone{display:block;font-size:13px;margin-bottom:12px;color:var(--text)}
 .whatsapp-link{display:inline-flex;align-items:center;gap:8px;background:#168b48;color:white;text-decoration:none;border-radius:10px;padding:10px 14px;font-size:11px;font-weight:800}
 @media(max-width:760px){.form-wrap{padding:23px 19px;border-radius:20px;box-shadow:none}.mobile-brand{margin-bottom:30px}.settings-grid{grid-template-columns:1fr}.settings-card{padding:18px}.auth-logo-orbit{width:86px;height:86px;border-radius:23px}.auth-logo-orbit img{border-radius:18px}}
+
+
+/* Player goals, tournament scorers and navigable detail cards */
+.clickable-card{cursor:pointer;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.clickable-card:hover{border-color:var(--gold);box-shadow:0 7px 20px #173b2a0d;transform:translateY(-1px)}
+button.upcoming-row,button.simple-row{width:100%;border:0;background:transparent;color:inherit;text-align:inherit;font:inherit}
+.clickable-row{cursor:pointer}.clickable-row:hover{background:var(--surface2)}
+.goal-scorer-editor{grid-column:1/-1;border:1px solid var(--line);border-radius:13px;padding:13px;margin-top:12px;background:var(--surface2)}
+.goal-scorer-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.goal-scorer-head b{font-size:12px}
+.goal-scorer-row{display:grid;grid-template-columns:1fr 85px 36px;gap:8px;margin-top:9px}
+.goal-scorer-row select,.goal-scorer-row input{height:38px;min-width:0;border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:var(--surface);color:var(--text);font-size:11px}
+.top-scorers-panel{margin:0 0 16px}.top-scorers-list{display:grid;gap:3px}
+.top-scorer-row{width:100%;display:flex;align-items:center;gap:11px;padding:10px 5px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);text-align:right;cursor:pointer}
+.top-scorer-row:last-child{border-bottom:0}.scorer-rank{width:22px;text-align:center;color:var(--gold);font-weight:900;font-size:12px}
+.scorer-avatar,.scorer-team-logo{width:39px;height:39px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--surface2);color:var(--gold);flex:none}
+.scorer-avatar img,.scorer-team-logo img{width:100%;height:100%;object-fit:cover}.scorer-team-logo{width:31px;height:31px;border-radius:9px}
+.scorer-info{flex:1;min-width:0}.scorer-info b{display:block;font-size:12px}.scorer-info small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.top-scorer-row>strong{font-size:12px;color:var(--gold);white-space:nowrap}
+.detail-view{display:grid;gap:15px}.detail-toolbar{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:11px}
+.detail-hero{display:flex;align-items:center;gap:18px;padding:25px}.detail-hero h2{font-size:22px;margin:0 0 6px}.detail-hero p{font-size:12px;color:var(--muted);margin:0 0 9px}.detail-hero b{font-size:13px;color:var(--gold)}
+.detail-avatar{width:86px;height:86px;flex:none;border-radius:22px;overflow:hidden;background:var(--surface2);display:grid;place-items:center;color:var(--gold)}.detail-avatar img{width:100%;height:100%;object-fit:cover}.detail-avatar svg{width:36px;height:36px}
+.detail-match h2{font-size:19px}.detail-match h2 span{color:var(--gold);padding:0 9px;white-space:nowrap}.detail-match p{color:var(--muted);font-size:11px}
+.detail-list-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);text-align:right;cursor:pointer;font-size:11px}
+.detail-list-row:last-child{border-bottom:0}.detail-list-row>span{display:flex;align-items:center;gap:9px}.detail-list-row img,.detail-list-row svg{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--surface2);color:var(--gold);padding:2px}.detail-list-row b{color:var(--gold);white-space:nowrap}
+@media(max-width:760px){.detail-hero{padding:17px}.detail-avatar{width:68px;height:68px;border-radius:17px}.detail-hero h2{font-size:18px}.goal-scorer-row{grid-template-columns:1fr 65px 34px}.scorer-avatar{width:34px;height:34px}.scorer-team-logo{width:27px;height:27px}}
