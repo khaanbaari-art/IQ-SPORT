@@ -153,11 +153,11 @@ export default function App() {
   const refresh = async () => { if (user) await loadAll(user) }
 
   const openCreate = () => {
-    setEditing(null); setForm({}); setFormError(''); setUploadFile(null); setModal(true)
+    setEditing(null); setForm(section === 'tournaments' ? { qualifiers_per_group: 2 } : {}); setFormError(''); setUploadFile(null); setModal(true)
   }
   const openEdit = (row: Row) => {
     setEditing(row)
-    const next = { ...row }
+    const next = { ...row, ...(section === 'tournaments' ? { qualifiers_per_group: row.rules?.qualifiers_per_group ?? 2 } : {}) }
     if (next.kickoff_at) next.kickoff_at = toLocalInput(next.kickoff_at)
     if (next.starts_at) next.starts_at = toLocalInput(next.starts_at)
     if (next.ends_at) next.ends_at = toLocalInput(next.ends_at)
@@ -195,6 +195,7 @@ export default function App() {
       { key: 'name', label: 'نام لیگ یا جام', required: true },
       { key: 'tournament_type', label: 'نوع رقابت', type: 'select', options: [{ value: 'league', label: 'لیگ' }, { value: 'cup', label: 'جام حذفی' }, { value: 'friendly', label: 'دوستانه' }, { value: 'mixed', label: 'ترکیبی' }] },
       { key: 'format', label: 'ساختار مسابقات', type: 'select', options: [{ value: 'league', label: 'لیگ دوره‌ای' }, { value: 'knockout', label: 'حذفی' }, { value: 'groups', label: 'گروهی' }, { value: 'groups_knockout', label: 'گروهی و حذفی' }] },
+      { key: 'qualifiers_per_group', label: 'تعداد تیم‌های صعودکننده از هر گروه', type: 'number', placeholder: 'مثلاً ۲' },
       { key: 'starts_on', label: 'تاریخ آغاز', type: 'date' }, { key: 'ends_on', label: 'تاریخ پایان', type: 'date' },
       { key: 'status', label: 'وضعیت', type: 'select', options: [{ value: 'draft', label: 'پیش‌نویس' }, { value: 'published', label: 'منتشرشده' }, { value: 'ongoing', label: 'در جریان' }, { value: 'completed', label: 'پایان‌یافته' }] },
       { key: 'description', label: 'قوانین و توضیحات', type: 'textarea', wide: true }
@@ -285,7 +286,15 @@ export default function App() {
         payload.is_approved = editing ? payload.is_approved === true || payload.is_approved === 'true' : canManageVenue(payload.venue_id)
       }
       if (section === 'matches') payload.created_by = user.id
-      if (section === 'tournaments') { payload.created_by = user.id; if (!payload.status) payload.status = 'draft' }
+      if (section === 'tournaments') {
+        payload.created_by = user.id
+        if (!payload.status) payload.status = 'draft'
+        const groupFormat = payload.format === 'groups' || payload.format === 'groups_knockout'
+        const qualifiers = Number(payload.qualifiers_per_group ?? 2)
+        if (groupFormat && (!Number.isInteger(qualifiers) || qualifiers < 1 || qualifiers > 16)) throw new Error('تعداد تیم‌های صعودکننده باید عدد صحیح بین ۱ تا ۱۶ باشد.')
+        payload.rules = { ...(payload.rules || {}), qualifiers_per_group: groupFormat ? qualifiers : null }
+        delete payload.qualifiers_per_group
+      }
       if (section === 'bookings') { payload.booked_by = user.id; payload.status = 'pending' }
       if (section === 'gallery') { payload.uploaded_by = user.id; payload.media_type = 'image' }
       if (section === 'players') payload.is_active = true
