@@ -10,7 +10,15 @@ import { normalizeAfghanPhone, supabase } from './lib/supabase'
 type Row = Record<string, any>
 type Section = 'overview' | 'venues' | 'teams' | 'players' | 'matches' | 'tournaments' | 'bookings' | 'gallery' | 'members' | 'settings'
 type Field = { key: string; label: string; type?: string; required?: boolean; options?: { value: string; label: string }[]; placeholder?: string; wide?: boolean }
-type ThemeKey = 'emerald' | 'ocean' | 'royal' | 'sunset' | 'gold' | 'graphite'\nconst themeOptions: { id: ThemeKey; name: string; description: string; colors: [string, string, string] }[] = [\n  { id: 'emerald', name: 'سبز ورزشی', description: 'هویت اصلی IQ SPORT', colors: ['#0d6848', '#20a36b', '#d9f4e7'] },\n  { id: 'ocean', name: 'آبی اقیانوسی', description: 'آرام، مدرن و خوانا', colors: ['#1557a6', '#3188e8', '#dcecff'] },\n  { id: 'royal', name: 'بنفش سلطنتی', description: 'ظاهر لوکس و متفاوت', colors: ['#5735a5', '#8a63df', '#eee6ff'] },\n  { id: 'sunset', name: 'قرمز انرژی', description: 'پرقدرت و پرتحرک', colors: ['#a83232', '#e45b4f', '#ffe6e2'] },\n  { id: 'gold', name: 'طلایی قهرمانی', description: 'رنگ‌های افتخاری', colors: ['#79571a', '#c69a3c', '#f8efd9'] },\n  { id: 'graphite', name: 'خاکستری مدرن', description: 'ساده و مینیمال', colors: ['#3c4a57', '#718397', '#e7edf2'] },\n]
+type ThemeKey = 'emerald' | 'ocean' | 'royal' | 'sunset' | 'gold' | 'graphite'
+const themeOptions: { id: ThemeKey; name: string; description: string; colors: [string, string, string] }[] = [
+  { id: 'emerald', name: 'سبز ورزشی', description: 'هویت اصلی IQ SPORT', colors: ['#0d6848', '#20a36b', '#d9f4e7'] },
+  { id: 'ocean', name: 'آبی اقیانوسی', description: 'آرام، مدرن و خوانا', colors: ['#1557a6', '#3188e8', '#dcecff'] },
+  { id: 'royal', name: 'بنفش سلطنتی', description: 'ظاهر لوکس و متفاوت', colors: ['#5735a5', '#8a63df', '#eee6ff'] },
+  { id: 'sunset', name: 'قرمز انرژی', description: 'پرقدرت و پرتحرک', colors: ['#a83232', '#e45b4f', '#ffe6e2'] },
+  { id: 'gold', name: 'طلایی قهرمانی', description: 'رنگ‌های افتخاری', colors: ['#79571a', '#c69a3c', '#f8efd9'] },
+  { id: 'graphite', name: 'خاکستری مدرن', description: 'ساده و مینیمال', colors: ['#3c4a57', '#718397', '#e7edf2'] },
+]
 
 const labels: Record<Section, string> = {
   overview: 'نمای کلی', venues: 'مجموعه‌های ورزشی', teams: 'تیم‌ها', players: 'بازیکنان',
