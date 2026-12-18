@@ -430,7 +430,7 @@ export default function App() {
     : section === 'members' ? isSuper
     : false
 
-  function openSection(next: Section) { setSection(next); setSearch(''); setMobileNav(false); setNotice('') }
+  function openSection(next: Section) { setSection(next); setSelectedRecord(null); setSearch(''); setMobileNav(false); setNotice('') }
 
   if (!session) return <main className="auth-layout">
     <section className="visual-panel">
