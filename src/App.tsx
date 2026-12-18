@@ -119,6 +119,7 @@ export default function App() {
   const [resultBusy, setResultBusy] = useState(false)
   const [playerHistory, setPlayerHistory] = useState<Row[]>([])
   const [playerHistoryBusy, setPlayerHistoryBusy] = useState(false)
+  const [tournamentPlayerSearch, setTournamentPlayerSearch] = useState<Record<string, string>>({})
 
   const user = session?.user ?? null
   useEffect(() => {
@@ -295,7 +296,10 @@ export default function App() {
       { key: 'status', label: 'وضعیت', type: 'select', options: [{ value: 'draft', label: 'پیش‌نویس' }, { value: 'published', label: 'منتشرشده' }, { value: 'ongoing', label: 'در جریان' }, { value: 'completed', label: 'پایان‌یافته' }] },
       { key: 'description', label: 'قوانین و توضیحات', type: 'textarea', wide: true }
     ]
-    if (section === 'matches') return [
+    if (section === 'matches') return editing?.tournament_id && isTournamentDrawLocked(editing.tournament_id) ? [
+      { key: 'match_date', label: 'تاریخ بازی', type: 'date', required: true },
+      { key: 'match_time', label: 'ساعت بازی', type: 'match-time', required: true }
+    ] : [
       { key: 'venue_id', label: 'مجموعه ورزشی', type: 'select', options: venueOptions, required: true },
       { key: 'home_team_id', label: 'تیم اول', type: 'select', options: teamOptions, required: true },
       { key: 'away_team_id', label: 'تیم دوم', type: 'select', options: teamOptions, required: true },
@@ -329,6 +333,46 @@ export default function App() {
     const home = allTeams.find(t => t.id === m.home_team_id)?.name || 'تیم میزبان'
     const away = allTeams.find(t => t.id === m.away_team_id)?.name || 'تیم مهمان'
     return home + ' - ' + away
+  }
+
+  function isTournamentDrawLocked(tournamentId?: string) {
+    if (!tournamentId) return false
+    const tournament = tournaments.find(t => t.id === tournamentId)
+    return tournament?.rules?.draw_locked === true || matches.some(match => match.tournament_id === tournamentId)
+  }
+
+  function getTournamentPlayerStats(tournamentId: string) {
+    const teamIds = new Set((data.tournament_teams || []).filter((entry: Row) => entry.tournament_id === tournamentId).map((entry: Row) => entry.team_id))
+    const tournamentMatches = matches.filter(match => match.tournament_id === tournamentId && match.status === 'completed')
+    const eventPlayerIds = new Set(tournamentMatches.flatMap(match => Array.isArray(match.match_events) ? match.match_events.map((event: Row) => event.player_id) : []).filter(Boolean))
+    return (data.players || []).filter((player: Row) => teamIds.has(player.team_id) || eventPlayerIds.has(player.id)).map((player: Row) => {
+      let goals = 0, yellowCards = 0, redCards = 0
+      for (const match of tournamentMatches) for (const event of (Array.isArray(match.match_events) ? match.match_events : [])) {
+        if (event.player_id !== player.id) continue
+        if (event.type === 'goal') goals += Number(event.count || 1)
+        if (event.type === 'card' && event.card === 'yellow') yellowCards++
+        if (event.type === 'card' && event.card === 'red') redCards++
+      }
+      return { player, goals, yellowCards, redCards }
+    }).sort((a, b) => b.goals - a.goals || a.player.full_name.localeCompare(b.player.full_name, 'fa'))
+  }
+
+  function getTournamentTopScorers(tournamentId: string) {
+    return getTournamentPlayerStats(tournamentId).filter(row => row.goals > 0).slice(0, 5)
+  }
+
+  function getPlayerTournamentStats(playerId: string) {
+    return tournaments.map((tournament: Row) => {
+      const tournamentMatches = matches.filter(match => match.tournament_id === tournament.id && match.status === 'completed')
+      let goals = 0, yellowCards = 0, redCards = 0
+      for (const match of tournamentMatches) for (const event of (Array.isArray(match.match_events) ? match.match_events : [])) {
+        if (event.player_id !== playerId) continue
+        if (event.type === 'goal') goals += Number(event.count || 1)
+        if (event.type === 'card' && event.card === 'yellow') yellowCards++
+        if (event.type === 'card' && event.card === 'red') redCards++
+      }
+      return { tournament, goals, yellowCards, redCards }
+    }).filter(row => row.goals + row.yellowCards + row.redCards > 0)
   }
 
   function getStandings(tournamentId: string) {
@@ -368,7 +412,8 @@ export default function App() {
     try {
       const table = tableFor[section]
       if (!table) throw new Error('بخش انتخاب‌شده معتبر نیست.')
-      const payload: Row = { ...form }
+      const lockedTournamentMatch = section === 'matches' && !!editing?.tournament_id && isTournamentDrawLocked(editing.tournament_id)
+      const payload: Row = lockedTournamentMatch ? { match_date: form.match_date, match_time: form.match_time } : { ...form }
       for (const field of fields) if (field.type === 'number' && payload[field.key] !== '' && payload[field.key] !== undefined) payload[field.key] = Number(payload[field.key])
       for (const field of fields) if (field.type === 'datetime-local' && payload[field.key]) payload[field.key] = new Date(payload[field.key]).toISOString()
       if (payload.tournament_id === '') payload.tournament_id = null
@@ -390,21 +435,29 @@ export default function App() {
         payload.is_approved = editing ? (canAdminSharedTeams ? payload.is_approved === true || payload.is_approved === 'true' : !!editing.is_approved) : false
       }
       if (section === 'matches') {
-        if (!canManageVenue(payload.venue_id)) throw new Error('دسترسی ثبت مسابقه برای این مجموعه فعال نیست.')
-        if (payload.home_team_id === payload.away_team_id) throw new Error('تیم میزبان و مهمان باید متفاوت باشند.')
-        const homeTeam = teams.find(t => t.id === payload.home_team_id && t.is_approved && t.is_active !== false)
-        const awayTeam = teams.find(t => t.id === payload.away_team_id && t.is_approved && t.is_active !== false)
-        if (!homeTeam || !awayTeam) throw new Error('فقط تیم‌های تأییدشده و فعال قابل انتخاب هستند.')
-        if (!payload.match_date || !payload.match_time) throw new Error('تاریخ و ساعت بازی را انتخاب کنید.')
-        if (!editing && ![shiftDateKey(0), shiftDateKey(1)].includes(payload.match_date)) throw new Error('ثبت مسابقه فقط برای امروز و فردا امکان‌پذیر است.')
-        payload.kickoff_at = new Date(payload.match_date + 'T' + payload.match_time + ':00').toISOString()
-        delete payload.match_date; delete payload.match_time
-        payload.created_by = user.id; payload.status = editing?.status || 'scheduled'
-        payload.court_name = payload.court_name || venues.find(v => v.id === payload.venue_id)?.name || null
-        payload.match_events = Array.isArray(editing?.match_events) ? editing.match_events : []
-        payload.home_score = editing?.home_score ?? null; payload.away_score = editing?.away_score ?? null
-        payload.best_player_id = editing?.best_player_id || null
-        payload.best_player_photo_url = editing?.best_player_photo_url || null
+        if (lockedTournamentMatch) {
+          if (!canManageVenue(editing?.venue_id)) throw new Error('دسترسی تغییر زمان این مسابقه را ندارید.')
+          if (!payload.match_date || !payload.match_time) throw new Error('تاریخ و ساعت بازی را انتخاب کنید.')
+          payload.kickoff_at = new Date(payload.match_date + 'T' + payload.match_time + ':00').toISOString()
+          delete payload.match_date; delete payload.match_time
+        } else {
+          if (!canManageVenue(payload.venue_id)) throw new Error('دسترسی ثبت مسابقه برای این مجموعه فعال نیست.')
+          if (payload.home_team_id === payload.away_team_id) throw new Error('تیم میزبان و مهمان باید متفاوت باشند.')
+          const homeTeam = teams.find(t => t.id === payload.home_team_id && t.is_approved && t.is_active !== false)
+          const awayTeam = teams.find(t => t.id === payload.away_team_id && t.is_approved && t.is_active !== false)
+          if (!homeTeam || !awayTeam) throw new Error('فقط تیم‌های تأییدشده و فعال قابل انتخاب هستند.')
+          if (!payload.match_date || !payload.match_time) throw new Error('تاریخ و ساعت بازی را انتخاب کنید.')
+          if (!editing && payload.tournament_id && isTournamentDrawLocked(payload.tournament_id)) throw new Error('قرعه این تورنمنت قفل شده است؛ امکان افزودن یا تغییر مسابقه وجود ندارد.')
+          if (!editing && ![shiftDateKey(0), shiftDateKey(1)].includes(payload.match_date)) throw new Error('ثبت مسابقه فقط برای امروز و فردا امکان‌پذیر است.')
+          payload.kickoff_at = new Date(payload.match_date + 'T' + payload.match_time + ':00').toISOString()
+          delete payload.match_date; delete payload.match_time
+          payload.created_by = user.id; payload.status = editing?.status || 'scheduled'
+          payload.court_name = payload.court_name || venues.find(v => v.id === payload.venue_id)?.name || null
+          payload.match_events = Array.isArray(editing?.match_events) ? editing.match_events : []
+          payload.home_score = editing?.home_score ?? null; payload.away_score = editing?.away_score ?? null
+          payload.best_player_id = editing?.best_player_id || null
+          payload.best_player_photo_url = editing?.best_player_photo_url || null
+        }
       }
       if (section === 'tournaments') { payload.created_by = user.id; if (!payload.status) payload.status = 'draft' }
       if (section === 'bookings') { payload.booked_by = user.id; payload.status = 'pending' }
@@ -421,7 +474,7 @@ export default function App() {
         }
       }
       if (section === 'players') payload.is_active = true
-      if (section === 'matches' && payload.home_team_id === payload.away_team_id) throw new Error('تیم میزبان و مهمان باید متفاوت باشند.')
+      if (section === 'matches' && !lockedTournamentMatch && payload.home_team_id === payload.away_team_id) throw new Error('تیم میزبان و مهمان باید متفاوت باشند.')
       if (section === 'bookings') {
         if (new Date(payload.ends_at).getTime() <= new Date(payload.starts_at).getTime()) throw new Error('زمان پایان باید بعد از زمان شروع باشد.')
         let overlap = supabase.from('venue_bookings').select('id').eq('venue_id', payload.venue_id).eq('court_name', payload.court_name).in('status', ['pending', 'confirmed']).lt('starts_at', payload.ends_at).gt('ends_at', payload.starts_at)
@@ -472,7 +525,8 @@ export default function App() {
       const homeGoals = validEvents.filter((ev: Row) => ev.type === 'goal' && ev.team_id === resultMatch.home_team_id).reduce((n: number, ev: Row) => n + Number(ev.count || 1), 0)
       const awayGoals = validEvents.filter((ev: Row) => ev.type === 'goal' && ev.team_id === resultMatch.away_team_id).reduce((n: number, ev: Row) => n + Number(ev.count || 1), 0)
       if (homeGoals > homeScore || awayGoals > awayScore) throw new Error('تعداد گل‌زنان ثبت‌شده نمی‌تواند از نتیجه نهایی بیشتر باشد.')
-      const update: Row = { home_score: homeScore, away_score: awayScore, match_events: validEvents, best_player_id: resultForm.best_player_id || null, tournament_id: resultForm.tournament_id || null, status: 'completed' }
+      const lockedTournamentId = resultMatch.tournament_id && isTournamentDrawLocked(resultMatch.tournament_id) ? resultMatch.tournament_id : (resultForm.tournament_id || null)
+      const update: Row = { home_score: homeScore, away_score: awayScore, match_events: validEvents, best_player_id: resultForm.best_player_id || null, tournament_id: lockedTournamentId, status: 'completed' }
       if (resultPhoto) update.best_player_photo_url = await uploadMedia(resultPhoto, resultMatch.venue_id)
       const { error } = await supabase.from('matches').update(update).eq('id', resultMatch.id)
       if (error) throw error
@@ -484,6 +538,7 @@ export default function App() {
 
   async function deleteMatch(row: Row) {
     if (!supabase || !canManageVenue(row.venue_id)) return
+    if (row.tournament_id && isTournamentDrawLocked(row.tournament_id)) { setNotice('مسابقهٔ قرعه‌کشی‌شده قابل حذف نیست؛ برای تغییر برنامه باید کل تورنمنت حذف شود.'); return }
     if (!confirm('آیا از حذف این مسابقه مطمئن هستید؟ این کار قابل بازگشت نیست.')) return
     const { error } = await supabase.from('matches').delete().eq('id', row.id)
     if (error) setNotice(prettyError(error))
@@ -531,6 +586,17 @@ export default function App() {
 
   async function removeRecord(row: Row) {
     if (!supabase) return
+    if (section === 'matches' && row.tournament_id && isTournamentDrawLocked(row.tournament_id)) { setNotice('مسابقات قرعه‌کشی‌شده قابل حذف یا جابه‌جایی نیستند؛ برای تغییر قرعه باید کل تورنمنت حذف شود.'); return }
+    if (section === 'tournaments') {
+      if (!canManageVenue(row.venue_id)) return
+      if (!confirm('با حذف کامل این تورنمنت، تمام مسابقات، جدول امتیازات، گلزنان و آمار وابسته به آن نیز حذف می‌شوند. ادامه می‌دهید؟')) return
+      const { error: matchesError } = await supabase.from('matches').delete().eq('tournament_id', row.id)
+      if (matchesError) { setNotice(prettyError(matchesError)); return }
+      const { error: tournamentError } = await supabase.from('tournaments').delete().eq('id', row.id)
+      if (tournamentError) setNotice(prettyError(tournamentError))
+      else { setNotice('تورنمنت و تمام مسابقات و آمار وابسته به آن حذف شد.'); await refresh() }
+      return
+    }
     if (!confirm('آیا از حذف این مورد مطمئن هستید؟')) return
     const table = tableFor[section]
     if (!table) return
@@ -541,6 +607,7 @@ export default function App() {
 
   async function registerTournamentTeams(tournament: Row) {
     if (!supabase || !selectedTeams.length) { setNotice('ابتدا تیم‌ها را انتخاب کنید.'); return }
+    if (isTournamentDrawLocked(tournament.id)) { setNotice('قرعه این تورنمنت ثبت و قفل شده است؛ برای تغییر تیم‌ها باید کل تورنمنت حذف و دوباره ساخته شود.'); return }
     setDrawBusy(tournament.id)
     const rows = selectedTeams.map((team_id, index) => ({ tournament_id: tournament.id, team_id, seed_number: index + 1, group_name: tournament.format === 'groups' || tournament.format === 'groups_knockout' ? (index % 2 === 0 ? 'A' : 'B') : null }))
     const { error } = await supabase.from('tournament_teams').upsert(rows, { onConflict: 'tournament_id,team_id', ignoreDuplicates: true })
@@ -551,6 +618,7 @@ export default function App() {
 
   async function makeDraw(tournament: Row, manual = false) {
     if (!supabase) return
+    if (isTournamentDrawLocked(tournament.id)) { setNotice('قرعه این تورنمنت قبلاً ثبت و قفل شده است؛ برای قرعه‌کشی دوباره باید کل تورنمنت حذف و از نو ساخته شود.'); return }
     setDrawBusy(tournament.id)
     try {
       const { data: entries, error } = await supabase.from('tournament_teams').select('team_id,group_name,seed_number').eq('tournament_id', tournament.id).order('seed_number')
@@ -585,8 +653,10 @@ export default function App() {
       }
       const { error: insertError } = await supabase.from('matches').insert(fixtures)
       if (insertError) throw insertError
-      await supabase.from('tournaments').update({ status: 'ongoing' }).eq('id', tournament.id)
-      setNotice(manual ? 'قرعه‌کشی دستی بر اساس ترتیب ثبت تیم‌ها انجام شد.' : 'قرعه‌کشی خودکار و برنامه اولیه مسابقات ساخته شد.')
+      const currentRules = tournament.rules && typeof tournament.rules === 'object' && !Array.isArray(tournament.rules) ? tournament.rules : {}
+      const { error: lockError } = await supabase.from('tournaments').update({ status: 'ongoing', rules: { ...currentRules, draw_locked: true, draw_method: manual ? 'manual' : 'automatic', draw_locked_at: new Date().toISOString() } }).eq('id', tournament.id)
+      if (lockError) throw lockError
+      setNotice(manual ? 'قرعه‌کشی دستی ثبت و قفل شد؛ فقط تاریخ و ساعت مسابقات قابل تغییر است.' : 'قرعه‌کشی خودکار ثبت و قفل شد؛ فقط تاریخ و ساعت مسابقات قابل تغییر است.')
       await refresh()
     } catch (error: any) { setNotice(prettyError(error)) }
     finally { setDrawBusy(null) }
@@ -709,18 +779,18 @@ export default function App() {
           <section className="home-shortcuts"><div className="home-section-heading"><div><span className="eyebrow">دسترسی سریع</span><h2>بخش‌های اصلی برنامه</h2></div><LayoutGrid size={23}/></div><div className="home-shortcut-grid">{([{key:'venues',label:'چمن‌ها و سالن‌ها',Icon:Building2},{key:'matches',label:'مسابقات',Icon:Volleyball},{key:'teams',label:'تیم‌ها',Icon:ShieldCheck},{key:'tournaments',label:'لیگ‌ها و جام‌ها',Icon:Trophy},{key:'players',label:'بازیکنان',Icon:Users},{key:'bookings',label:'رزرو زمین',Icon:CalendarCheck},{key:'gallery',label:'گالری تصاویر',Icon:Camera},{key:'settings',label:'تنظیمات',Icon:Settings}] as const).map(item=><button key={item.key} onClick={()=>openSection(item.key)}><span><item.Icon size={29}/></span><b>{item.label}</b><ChevronLeft size={17}/></button>)}</div></section>
         </> : <>
           <div className="toolbar"><div className="search-box"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جستجو در این بخش..."/></div><span className="result-count">{currentRows.length} مورد</span></div>
-          {section === 'tournaments' && tournaments.some(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)) && <div className="standings-grid">{tournaments.filter(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)).map(t => <div className="panel standings-panel" key={t.id}><div className="panel-head"><div><h3>جدول امتیازات · {t.name}</h3><p>بر پایه نتایج مسابقات پایان‌یافته</p></div><Medal size={19}/></div><div className="table-scroll"><table className="standings-table"><thead><tr><th>تیم</th><th>ب</th><th>و</th><th>م</th><th>ش</th><th>تفاضل</th><th>امتیاز</th></tr></thead><tbody>{getStandings(t.id).map((row, index) => <tr key={row.id}><td><b>{index + 1}. {row.name}</b><small>{row.group !== '—' ? 'گروه ' + row.group : ''}</small></td><td>{row.played}</td><td>{row.won}</td><td>{row.drawn}</td><td>{row.lost}</td><td>{row.difference}</td><td className="points">{row.points}</td></tr>)}</tbody></table></div></div>)}</div>}
-          {section === 'tournaments' && tournaments.length > 0 && <div className="tournament-tools panel"><div><b>ثبت تیم‌ها و قرعه‌کشی</b><p>ابتدا تیم‌های شرکت‌کننده را انتخاب کنید؛ سپس قرعه‌کشی و برنامه بازی‌ها را بسازید.</p></div><div className="team-picker">{teams.filter(t=>t.is_approved || t.created_by===user?.id || canManageSharedTeams).map(t=><label key={t.id}><input type="checkbox" checked={selectedTeams.includes(t.id)} onChange={e=>setSelectedTeams(old=>e.target.checked?[...old,t.id]:old.filter(id=>id!==t.id))}/>{t.name}</label>)}</div>{tournaments.map(t=><div className="draw-actions" key={t.id}><b>{t.name}</b><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>registerTournamentTeams(t)}><Users size={16}/> ثبت تیم‌های انتخاب‌شده</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,false)}><Shuffle size={16}/> قرعه‌کشی خودکار</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,true)}><ListOrdered size={16}/> قرعه‌کشی دستی</button></div>)}</div>}
-          {loading ? <div className="loading-state"><RefreshCw className="spin"/> در حال دریافت اطلاعات...</div> : currentRows.length ? <div className="records-list">{currentRows.map(row=><article className={"record-card " + (section === "players" ? "player-record-card" : "") + (section === "news" ? " news-record-card" : "") + (section === "matches" ? " match-record-card" : "")} key={row.id} onClick={section === "players" ? () => void openPlayerProfile(row) : section === "news" ? () => setNewsDetail(row) : section === "matches" ? () => setMatchDetail(row) : undefined}><div className="record-content">{renderRecord(row)}</div><div className="record-actions">{section === 'venues' && canManageVenue(row.id) && <button title="ثبت و اشتراک‌گذاری بازی" aria-label="ثبت و اشتراک‌گذاری بازی" onClick={e=>{e.stopPropagation();openVenueMatch(row)}}><Trophy size={17}/><Plus size={13}/></button>}{section === 'players' && canManageSharedTeams && <button title="انتقال بازیکن" onClick={e=>{e.stopPropagation();openTransfer(row)}}><ArrowLeft size={16}/></button>}{(section === 'bookings' ? row.booked_by === user?.id || canManageVenue(row.venue_id) : section === 'teams' ? (row.created_by === user?.id && !row.is_approved) || canAdminSharedTeams : section === 'gallery' ? canManageVenue(row.venue_id) : section === 'players' ? (teams.find(t=>t.id===row.team_id)?.created_by===user?.id || canManageSharedTeams) : section === 'venues' ? canAdminVenue(row.id)  : section === 'members' ? canAdminVenue(row.venue_id) : section === 'news' ? isSuper : canManageVenue(row.venue_id)) && <><button title="ویرایش" onClick={e=>{e.stopPropagation();openEdit(row)}}><Pencil size={16}/></button><button title="حذف خبر" onClick={e=>{e.stopPropagation();void removeRecord(row)}}><Trash2 size={16}/></button></>}</div></article>)}</div> : <div className="empty-state large-empty"><div className="empty-icon">{(() => {const Icon=icons[section];return <Icon/>})()}</div><b>هنوز اطلاعاتی ثبت نشده است</b><span>با افزودن مورد جدید، اطلاعات این بخش در سامانه نمایش داده می‌شود.</span>{allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={17}/> ثبت اولین مورد</button>}</div>}
+          {section === 'tournaments' && tournaments.some(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)) && <div className="standings-grid">{tournaments.filter(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)).map(t => { const scorers = getTournamentTopScorers(t.id); const playerRows = getTournamentPlayerStats(t.id); const query = (tournamentPlayerSearch[t.id] || '').trim().toLowerCase(); const foundPlayers = query ? playerRows.filter(item => `${item.player.full_name} ${item.player.player_code || ''} ${item.player.shirt_number || ''}`.toLowerCase().includes(query)) : []; return <div className="panel standings-panel" key={t.id}><div className="panel-head"><div><h3>جدول امتیازات · {t.name}</h3><p>بر پایه نتایج مسابقات پایان‌یافته</p></div><Medal size={19}/></div><div className="table-scroll"><table className="standings-table"><thead><tr><th>تیم</th><th>ب</th><th>و</th><th>م</th><th>ش</th><th>تفاضل</th><th>امتیاز</th></tr></thead><tbody>{getStandings(t.id).map((row, index) => <tr key={row.id}><td><div className="standings-team-cell"><span className="standings-team-logo">{row.logo_url ? <img src={row.logo_url} alt={row.name}/> : <ShieldCheck size={20}/>}</span><span className="standings-team-name"><b>{index + 1}. {row.name}</b><small>{row.group !== '—' ? 'گروه ' + row.group : ''}</small></span></div></td><td>{row.played}</td><td>{row.won}</td><td>{row.drawn}</td><td>{row.lost}</td><td>{row.difference}</td><td className="points">{row.points}</td></tr>)}</tbody></table></div><section className="tournament-scorers"><div className="tournament-subheading"><Medal size={18}/><h4>گلزنان برتر تورنمنت</h4></div>{scorers.length ? <div className="tournament-scorer-list">{scorers.map((item,index)=><div className="tournament-scorer-row" key={item.player.id}><span className="scorer-rank">{index+1}</span><span className="scorer-avatar">{item.player.photo_url ? <img src={item.player.photo_url} alt={item.player.full_name}/> : <UserRound size={18}/>}</span><span className="scorer-name"><b>{item.player.full_name}</b><small>{teamName(item.player.team_id)}</small></span><strong>{item.goals} گل</strong></div>)}</div> : <p className="tournament-stats-empty">پس از ثبت نتایج و گل‌زنان مسابقات، برترین گلزنان اینجا نمایش داده می‌شوند.</p>}</section><section className="tournament-player-lookup"><div className="tournament-subheading"><Search size={17}/><h4>آمار بازیکن در این تورنمنت</h4></div><input type="search" value={tournamentPlayerSearch[t.id] || ''} onChange={e=>setTournamentPlayerSearch(old=>({...old,[t.id]:e.target.value}))} placeholder="نام یا کد بازیکن را جستجو کنید..."/>{query ? foundPlayers.length ? <div className="tournament-player-results">{foundPlayers.map(item=><div className="tournament-player-result" key={item.player.id}><span><b>{item.player.full_name}</b><small>{teamName(item.player.team_id)}</small></span><strong>{item.goals} گل</strong><em>زرد: {item.yellowCards}</em><em>قرمز: {item.redCards}</em></div>)}</div> : <p className="tournament-stats-empty">بازیکنی با این نام در تیم‌های این تورنمنت پیدا نشد.</p> : <p className="tournament-stats-empty">برای دیدن گل‌ها و کارت‌های بازیکن، نام او را جستجو کنید.</p>}</section></div>})}</div>}
+          {section === 'tournaments' && tournaments.length > 0 && <div className="tournament-tools panel"><div><b>ثبت تیم‌ها و قرعه‌کشی</b><p>ابتدا تیم‌های شرکت‌کننده را انتخاب کنید؛ پس از قرعه‌کشی، ترکیب مسابقات قفل می‌شود و فقط زمان بازی‌ها قابل تنظیم است.</p></div><div className="team-picker">{teams.filter(t=>t.is_approved || t.created_by===user?.id || canManageSharedTeams).map(t=><label key={t.id}><input type="checkbox" checked={selectedTeams.includes(t.id)} onChange={e=>setSelectedTeams(old=>e.target.checked?[...old,t.id]:old.filter(id=>id!==t.id))}/>{t.name}</label>)}</div>{tournaments.map(t=><div className="draw-actions" key={t.id}><b>{t.name}</b>{isTournamentDrawLocked(t.id) ? <span className="draw-locked-note"><ShieldCheck size={16}/> قرعه ثبت شده و قفل است؛ فقط تاریخ و ساعت مسابقات قابل تغییر است.</span> : <><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>registerTournamentTeams(t)}><Users size={16}/> ثبت تیم‌های انتخاب‌شده</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,false)}><Shuffle size={16}/> قرعه‌کشی خودکار</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,true)}><ListOrdered size={16}/> قرعه‌کشی دستی</button></>}</div>)}</div>}
+          {loading ? <div className="loading-state"><RefreshCw className="spin"/> در حال دریافت اطلاعات...</div> : currentRows.length ? <div className="records-list">{currentRows.map(row=><article className={"record-card " + (section === "players" ? "player-record-card" : "") + (section === "news" ? " news-record-card" : "") + (section === "matches" ? " match-record-card" : "")} key={row.id} onClick={section === "players" ? () => void openPlayerProfile(row) : section === "news" ? () => setNewsDetail(row) : section === "matches" ? () => setMatchDetail(row) : undefined}><div className="record-content">{renderRecord(row)}</div><div className="record-actions">{section === 'venues' && canManageVenue(row.id) && <button title="ثبت و اشتراک‌گذاری بازی" aria-label="ثبت و اشتراک‌گذاری بازی" onClick={e=>{e.stopPropagation();openVenueMatch(row)}}><Trophy size={17}/><Plus size={13}/></button>}{section === 'players' && canManageSharedTeams && <button title="انتقال بازیکن" onClick={e=>{e.stopPropagation();openTransfer(row)}}><ArrowLeft size={16}/></button>}{(section === 'bookings' ? row.booked_by === user?.id || canManageVenue(row.venue_id) : section === 'teams' ? (row.created_by === user?.id && !row.is_approved) || canAdminSharedTeams : section === 'gallery' ? canManageVenue(row.venue_id) : section === 'players' ? (teams.find(t=>t.id===row.team_id)?.created_by===user?.id || canManageSharedTeams) : section === 'venues' ? canAdminVenue(row.id)  : section === 'members' ? canAdminVenue(row.venue_id) : section === 'news' ? isSuper : canManageVenue(row.venue_id)) && <><button title="ویرایش" onClick={e=>{e.stopPropagation();openEdit(row)}}><Pencil size={16}/></button>{!(section === 'matches' && row.tournament_id && isTournamentDrawLocked(row.tournament_id)) && <button title="حذف" onClick={e=>{e.stopPropagation();void removeRecord(row)}}><Trash2 size={16}/></button>}</>}</div></article>)}</div> : <div className="empty-state large-empty"><div className="empty-icon">{(() => {const Icon=icons[section];return <Icon/>})()}</div><b>هنوز اطلاعاتی ثبت نشده است</b><span>با افزودن مورد جدید، اطلاعات این بخش در سامانه نمایش داده می‌شود.</span>{allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={17}/> ثبت اولین مورد</button>}</div>}
         </>}
       </div>
     </section>
 
-    {matchDetail && <div className="modal-backdrop player-profile-backdrop" onClick={e=>{if(e.target===e.currentTarget)setMatchDetail(null)}}><article className="edit-modal match-detail-modal"><div className="modal-head"><div><span className="eyebrow">مسابقه IQ SPORT</span><h2>جزئیات مسابقه</h2></div><button type="button" className="icon-btn" onClick={()=>setMatchDetail(null)}><X/></button></div><div className="match-detail-scoreboard">{[teams.find(t=>t.id===matchDetail.home_team_id),teams.find(t=>t.id===matchDetail.away_team_id)].map((team,i:number)=><div className="match-detail-team" key={i}><div className="match-detail-logo">{team?.logo_url?<img src={team.logo_url}/>:<ShieldCheck/>}</div><b>{team?.name||'تیم'}</b></div>)}<strong>{matchDetail.status==='completed'||matchDetail.status==='live'?(String(matchDetail.home_score??0)+' : '+String(matchDetail.away_score??0)):'VS'}</strong></div><div className="match-detail-meta"><span><CalendarDays/> {faDate(matchDetail.kickoff_at,language)}</span><span><Clock/> {matchDetail.kickoff_at?new Date(matchDetail.kickoff_at).toLocaleTimeString('fa-AF',{hour:'2-digit',minute:'2-digit'}):'ساعت تعیین نشده'}</span><span><MapPin/> {matchDetail.court_name||venueName(matchDetail.venue_id)}</span><span className="pill">{statusLabel[matchDetail.status]||matchDetail.status}</span></div>{matchDetail.status==='completed' && <><h3>گل‌زنان مسابقه</h3>{(matchDetail.match_events||[]).filter((ev:Row)=>ev.type==='goal').map((ev:Row,i:number)=><p key={i}>{ev.player_name} · {teamName(ev.team_id)} · {ev.minute?('دقیقه '+ev.minute):''} {ev.count>1?('('+ev.count+' گل)'):''}</p>)}<h3>کارت‌های بازیکنان</h3>{(matchDetail.match_events||[]).filter((ev:Row)=>ev.type==='card').map((ev:Row,i:number)=><p key={i}>{ev.card==='red'?'کارت قرمز':'کارت زرد'} · {ev.player_name} · {teamName(ev.team_id)}</p>)}{matchDetail.best_player_id&&<div className="best-player-view"><h3>بهترین بازیکن مسابقه</h3>{matchDetail.best_player_photo_url&&<img src={matchDetail.best_player_photo_url}/>}<b>{(data.players||[]).find((p:Row)=>p.id===matchDetail.best_player_id)?.full_name||'بازیکن منتخب'}</b></div>}</>}{matchDetail.status!=='completed'&&<p>این مسابقه هنوز پایان نیافته است؛ زمان و محل برگزاری را در بالا ببینید.</p>}{canManageVenue(matchDetail.venue_id)&&<div className="modal-actions"><button className="primary-btn" onClick={()=>openResultEditor(matchDetail)}><Pencil size={16}/> ثبت / ویرایش نتیجه مسابقه</button><button className="outline-btn danger-btn" onClick={()=>void deleteMatch(matchDetail)}><Trash2 size={16}/> حذف مسابقه</button></div>}<div className="modal-actions"><button className="outline-btn" onClick={()=>setMatchDetail(null)}>بازگشت به مسابقات</button></div></article></div>}
+    {matchDetail && <div className="modal-backdrop player-profile-backdrop" onClick={e=>{if(e.target===e.currentTarget)setMatchDetail(null)}}><article className="edit-modal match-detail-modal"><div className="modal-head"><div><span className="eyebrow">مسابقه IQ SPORT</span><h2>جزئیات مسابقه</h2></div><button type="button" className="icon-btn" onClick={()=>setMatchDetail(null)}><X/></button></div><div className="match-detail-scoreboard">{[teams.find(t=>t.id===matchDetail.home_team_id),teams.find(t=>t.id===matchDetail.away_team_id)].map((team,i:number)=><div className="match-detail-team" key={i}><div className="match-detail-logo">{team?.logo_url?<img src={team.logo_url}/>:<ShieldCheck/>}</div><b>{team?.name||'تیم'}</b></div>)}<strong>{matchDetail.status==='completed'||matchDetail.status==='live'?(String(matchDetail.home_score??0)+' : '+String(matchDetail.away_score??0)):'VS'}</strong></div><div className="match-detail-meta"><span><CalendarDays/> {faDate(matchDetail.kickoff_at,language)}</span><span><Clock/> {matchDetail.kickoff_at?new Date(matchDetail.kickoff_at).toLocaleTimeString('fa-AF',{hour:'2-digit',minute:'2-digit'}):'ساعت تعیین نشده'}</span><span><MapPin/> {matchDetail.court_name||venueName(matchDetail.venue_id)}</span><span className="pill">{statusLabel[matchDetail.status]||matchDetail.status}</span></div>{matchDetail.status==='completed' && <><h3>گل‌زنان مسابقه</h3>{(matchDetail.match_events||[]).filter((ev:Row)=>ev.type==='goal').map((ev:Row,i:number)=><p key={i}>{ev.player_name} · {teamName(ev.team_id)} · {ev.minute?('دقیقه '+ev.minute):''} {ev.count>1?('('+ev.count+' گل)'):''}</p>)}<h3>کارت‌های بازیکنان</h3>{(matchDetail.match_events||[]).filter((ev:Row)=>ev.type==='card').map((ev:Row,i:number)=><p key={i}>{ev.card==='red'?'کارت قرمز':'کارت زرد'} · {ev.player_name} · {teamName(ev.team_id)}</p>)}{matchDetail.best_player_id&&<div className="best-player-view"><h3>بهترین بازیکن مسابقه</h3>{matchDetail.best_player_photo_url&&<img src={matchDetail.best_player_photo_url}/>}<b>{(data.players||[]).find((p:Row)=>p.id===matchDetail.best_player_id)?.full_name||'بازیکن منتخب'}</b></div>}</>}{matchDetail.status!=='completed'&&<p>این مسابقه هنوز پایان نیافته است؛ زمان و محل برگزاری را در بالا ببینید.</p>}{canManageVenue(matchDetail.venue_id)&&<div className="modal-actions"><button className="primary-btn" onClick={()=>openResultEditor(matchDetail)}><Pencil size={16}/> ثبت / ویرایش نتیجه مسابقه</button>{!(matchDetail.tournament_id && isTournamentDrawLocked(matchDetail.tournament_id)) && <button className="outline-btn danger-btn" onClick={()=>void deleteMatch(matchDetail)}><Trash2 size={16}/> حذف مسابقه</button>}</div>}<div className="modal-actions"><button className="outline-btn" onClick={()=>setMatchDetail(null)}>بازگشت به مسابقات</button></div></article></div>}
     {resultModal && resultMatch && <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget&&!resultBusy)setResultModal(false)}}><form className="edit-modal" onSubmit={saveMatchResult}>
       <div className="modal-head"><div><span className="eyebrow">گزارش مسابقه</span><h2>ثبت نتیجه و رویدادها</h2><p>{matchTitle(resultMatch, teams)}</p></div><button type="button" className="icon-btn" onClick={()=>setResultModal(false)}><X/></button></div>
       <div className="form-grid"><label>گل {teams.find(t=>t.id===resultMatch.home_team_id)?.name || 'تیم اول'}<input type="number" min="0" step="1" required value={resultForm.home_score} onChange={e=>setResultForm(old=>({...old,home_score:e.target.value}))}/></label><label>گل {teams.find(t=>t.id===resultMatch.away_team_id)?.name || 'تیم دوم'}<input type="number" min="0" step="1" required value={resultForm.away_score} onChange={e=>setResultForm(old=>({...old,away_score:e.target.value}))}/></label>
-      <label className="wide">رویداد / جام مجموعه (اختیاری)<select value={resultForm.tournament_id} onChange={e=>setResultForm(old=>({...old,tournament_id:e.target.value}))}><option value="">بدون رویداد</option>{tournaments.filter(t=>t.venue_id===resultMatch.venue_id).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+      {resultMatch.tournament_id && isTournamentDrawLocked(resultMatch.tournament_id) ? <label className="wide">تورنمنت<select value={resultMatch.tournament_id} disabled><option value={resultMatch.tournament_id}>{tournaments.find(t=>t.id===resultMatch.tournament_id)?.name || "تورنمنت ثبت‌شده"}</option></select></label> : <label className="wide">رویداد / جام مجموعه (اختیاری)<select value={resultForm.tournament_id} onChange={e=>setResultForm(old=>({...old,tournament_id:e.target.value}))}><option value="">بدون رویداد</option>{tournaments.filter(t=>t.venue_id===resultMatch.venue_id).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>}
       <label className="wide">بهترین بازیکن<select value={resultForm.best_player_id} onChange={e=>setResultForm(old=>({...old,best_player_id:e.target.value}))}><option value="">انتخاب بازیکن</option>{(data.players||[]).filter((p:Row)=>[resultMatch.home_team_id,resultMatch.away_team_id].includes(p.team_id)).map((p:Row)=><option key={p.id} value={p.id}>{p.full_name} · {teamName(p.team_id)}</option>)}</select></label>
       <div className="wide match-event-editor"><h3>گل‌زنان و کارت‌ها</h3>{(resultForm.match_events||[]).map((ev:Row,i:number)=><div className="match-event-row" key={i}><span>{ev.type==='goal'?'گل':'کارت'} · {ev.player_name} · {teamName(ev.team_id)} {ev.type==='goal'?'· '+(ev.count||1)+' گل':('· '+(ev.card==='red'?'قرمز':'زرد'))}</span><button type="button" onClick={()=>setResultForm(old=>({...old,match_events:old.match_events.filter((_:Row,j:number)=>j!==i)}))}><Trash2 size={15}/></button></div>)}
       <div className="form-grid"><label>نوع رویداد<select id="result-event-type"><option value="goal">گل</option><option value="card">کارت</option></select></label><label>بازیکن<select id="result-event-player"><option value="">انتخاب بازیکن</option>{(data.players||[]).filter((p:Row)=>[resultMatch.home_team_id,resultMatch.away_team_id].includes(p.team_id)).map((p:Row)=><option key={p.id} value={p.id}>{p.full_name} · {teamName(p.team_id)}</option>)}</select></label><label>دقیقه (اختیاری)<input id="result-event-minute" type="number" min="0" max="150"/></label><label>تعداد گل<input id="result-event-count" type="number" min="1" max="10" defaultValue="1"/></label><label>نوع کارت<select id="result-event-card"><option value="yellow">زرد</option><option value="red">قرمز</option></select></label></div>
@@ -747,6 +817,7 @@ export default function App() {
         <div><small>تاریخ تولد</small><b>{playerProfile.date_of_birth ? faDate(playerProfile.date_of_birth, language) : 'ثبت نشده'}</b></div>
         <div><small>عضویت در سامانه</small><b>{faDate(playerProfile.created_at, language)}</b></div>
       </div>
+      {(() => { const stats = getPlayerTournamentStats(playerProfile.id); const total = stats.reduce((sum, item) => ({ goals: sum.goals + item.goals, yellowCards: sum.yellowCards + item.yellowCards, redCards: sum.redCards + item.redCards }), { goals: 0, yellowCards: 0, redCards: 0 }); return <div className="player-history-section player-tournament-stats"><div className="player-history-heading"><Trophy size={18}/><h3>آمار رسمی بازیکن در تورنمنت‌ها</h3></div><div className="player-tournament-total"><div><small>مجموع گل‌ها</small><b>{total.goals}</b></div><div><small>کارت زرد</small><b>{total.yellowCards}</b></div><div><small>کارت قرمز</small><b>{total.redCards}</b></div></div>{stats.length ? <div className="player-tournament-list">{stats.map(item=><div className="player-tournament-row" key={item.tournament.id}><b>{item.tournament.name}</b><span>{item.goals} گل</span><span>زرد: {item.yellowCards}</span><span>قرمز: {item.redCards}</span></div>)}</div> : <p className="player-history-empty">هنوز آمار گل یا کارتی برای این بازیکن در تورنمنت‌ها ثبت نشده است.</p>}</div> })()}
       <div className="player-history-section"><div className="player-history-heading"><History size={18}/><h3>تاریخچه تیم‌ها و نقل‌وانتقالات</h3></div>
         {playerHistoryBusy ? <div className="loading-state"><RefreshCw className="spin"/> در حال دریافت سوابق...</div> : <div className="player-history-timeline">
           <div className="player-history-item"><span className="player-history-dot"/><div><b>{teams.find(t=>t.id===playerHistory[0]?.from_team_id)?.name || teamName(playerProfile.team_id)}</b><small>{playerHistory.length ? 'تیم قبلی / شروع سوابق ثبت‌شده' : 'تیم فعلی یا نخستین تیم ثبت‌شده'}</small><time>{faDate(playerProfile.created_at, language)}</time></div></div>
