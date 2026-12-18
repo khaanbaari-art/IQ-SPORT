@@ -9,7 +9,8 @@ import { normalizeAfghanPhone, supabase } from './lib/supabase'
 
 type Row = Record<string, any>
 type Section = 'overview' | 'venues' | 'teams' | 'players' | 'matches' | 'tournaments' | 'bookings' | 'gallery' | 'members' | 'settings'
-type Field = { key: string; label: string; type?: string; required?: boolean; options?: { value: string; label: string }[]; placeholder?: string; wide?: boolean }\ntype ThemeKey = 'emerald' | 'ocean' | 'royal' | 'sunset' | 'gold' | 'graphite'\nconst themeOptions: { id: ThemeKey; name: string; description: string; colors: [string, string, string] }[] = [\n  { id: 'emerald', name: 'سبز ورزشی', description: 'هویت اصلی IQ SPORT', colors: ['#0d6848', '#20a36b', '#d9f4e7'] },\n  { id: 'ocean', name: 'آبی اقیانوسی', description: 'آرام، مدرن و خوانا', colors: ['#1557a6', '#3188e8', '#dcecff'] },\n  { id: 'royal', name: 'بنفش سلطنتی', description: 'ظاهر لوکس و متفاوت', colors: ['#5735a5', '#8a63df', '#eee6ff'] },\n  { id: 'sunset', name: 'قرمز انرژی', description: 'پرقدرت و پرتحرک', colors: ['#a83232', '#e45b4f', '#ffe6e2'] },\n  { id: 'gold', name: 'طلایی قهرمانی', description: 'رنگ‌های افتخاری', colors: ['#79571a', '#c69a3c', '#f8efd9'] },\n  { id: 'graphite', name: 'خاکستری مدرن', description: 'ساده و مینیمال', colors: ['#3c4a57', '#718397', '#e7edf2'] },\n]
+type Field = { key: string; label: string; type?: string; required?: boolean; options?: { value: string; label: string }[]; placeholder?: string; wide?: boolean }
+type ThemeKey = 'emerald' | 'ocean' | 'royal' | 'sunset' | 'gold' | 'graphite'\nconst themeOptions: { id: ThemeKey; name: string; description: string; colors: [string, string, string] }[] = [\n  { id: 'emerald', name: 'سبز ورزشی', description: 'هویت اصلی IQ SPORT', colors: ['#0d6848', '#20a36b', '#d9f4e7'] },\n  { id: 'ocean', name: 'آبی اقیانوسی', description: 'آرام، مدرن و خوانا', colors: ['#1557a6', '#3188e8', '#dcecff'] },\n  { id: 'royal', name: 'بنفش سلطنتی', description: 'ظاهر لوکس و متفاوت', colors: ['#5735a5', '#8a63df', '#eee6ff'] },\n  { id: 'sunset', name: 'قرمز انرژی', description: 'پرقدرت و پرتحرک', colors: ['#a83232', '#e45b4f', '#ffe6e2'] },\n  { id: 'gold', name: 'طلایی قهرمانی', description: 'رنگ‌های افتخاری', colors: ['#79571a', '#c69a3c', '#f8efd9'] },\n  { id: 'graphite', name: 'خاکستری مدرن', description: 'ساده و مینیمال', colors: ['#3c4a57', '#718397', '#e7edf2'] },\n]
 
 const labels: Record<Section, string> = {
   overview: 'نمای کلی', venues: 'مجموعه‌های ورزشی', teams: 'تیم‌ها', players: 'بازیکنان',
@@ -53,7 +54,8 @@ export default function App() {
   const [form, setForm] = useState<Row>({})
   const [formError, setFormError] = useState('')
   const [search, setSearch] = useState('')
-  const [dark, setDark] = useState(false)
+  const [dark, setDark] = useState<boolean>(() => { try { return localStorage.getItem('iq-sport-dark') === 'true' } catch { return false } })
+  const [theme, setTheme] = useState<ThemeKey>(() => { try { const saved = localStorage.getItem('iq-sport-theme') as ThemeKey | null; return saved && themeOptions.some(item => item.id === saved) ? saved : 'emerald' } catch { return 'emerald' } })
   const [mobileNav, setMobileNav] = useState(false)
   const [selectedTeams, setSelectedTeams] = useState<string[]>([])
   const [drawBusy, setDrawBusy] = useState<string | null>(null)
@@ -68,6 +70,10 @@ export default function App() {
   const teams = data.teams || []
   const matches = data.matches || []
   const tournaments = data.tournaments || []
+
+  useEffect(() => {
+    try { localStorage.setItem('iq-sport-theme', theme); localStorage.setItem('iq-sport-dark', String(dark)) } catch { /* storage may be unavailable in private browsing */ }
+  }, [theme, dark])
 
   useEffect(() => {
     if (!supabase) return
