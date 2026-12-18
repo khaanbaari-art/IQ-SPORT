@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - ui/pro-theme-system
   workflow_dispatch:
 
 permissions:
@@ -25,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: feature/iq-sport-design-settings-i18n
+          ref: ui/pro-theme-system
       - uses: actions/setup-node@v4
         with:
           node-version: 22
