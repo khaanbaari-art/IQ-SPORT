@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNo
 import {
   ArrowLeft, CalendarDays, Check, Home, ImagePlus, LogOut, Menu, Moon, Pencil, Plus, Search,
   ShieldCheck, Sun, Trophy, Users, Volleyball, X, MapPin, Phone, Trash2, UserRound,
-  CalendarCheck, Building2, RefreshCw, Shuffle, ListOrdered, Camera, Medal, Settings, MessageCircle, ExternalLink
+  CalendarCheck, Building2, RefreshCw, Shuffle, ListOrdered, Camera, Medal, Settings, MessageCircle, ExternalLink, Palette
 } from 'lucide-react'
 import type { Session, User } from '@supabase/supabase-js'
 import { normalizeAfghanPhone, supabase } from './lib/supabase'
@@ -10,6 +10,15 @@ import { normalizeAfghanPhone, supabase } from './lib/supabase'
 type Row = Record<string, any>
 type Section = 'overview' | 'venues' | 'teams' | 'players' | 'matches' | 'tournaments' | 'bookings' | 'gallery' | 'members' | 'settings'
 type Field = { key: string; label: string; type?: string; required?: boolean; options?: { value: string; label: string }[]; placeholder?: string; wide?: boolean }
+type ThemeKey = 'emerald' | 'blue' | 'purple' | 'red' | 'gold' | 'slate'
+const themeChoices: { id: ThemeKey; label: string; color: string }[] = [
+  { id: 'emerald', label: 'سبز ورزشی', color: '#16734f' },
+  { id: 'blue', label: 'آبی', color: '#2368b5' },
+  { id: 'purple', label: 'بنفش', color: '#7050bd' },
+  { id: 'red', label: 'قرمز', color: '#c24a43' },
+  { id: 'gold', label: 'طلایی', color: '#a47a2c' },
+  { id: 'slate', label: 'خاکستری', color: '#536779' },
+]
 
 const labels: Record<Section, string> = {
   overview: 'نمای کلی', venues: 'مجموعه‌های ورزشی', teams: 'تیم‌ها', players: 'بازیکنان',
@@ -54,6 +63,7 @@ export default function App() {
   const [formError, setFormError] = useState('')
   const [search, setSearch] = useState('')
   const [dark, setDark] = useState(false)
+  const [theme, setTheme] = useState<ThemeKey>(() => { try { const saved = localStorage.getItem('iq-sport-theme') as ThemeKey | null; return saved && themeChoices.some(item => item.id === saved) ? saved : 'emerald' } catch { return 'emerald' } })
   const [mobileNav, setMobileNav] = useState(false)
   const [selectedTeams, setSelectedTeams] = useState<string[]>([])
   const [drawBusy, setDrawBusy] = useState<string | null>(null)
@@ -68,6 +78,10 @@ export default function App() {
   const teams = data.teams || []
   const matches = data.matches || []
   const tournaments = data.tournaments || []
+
+  useEffect(() => {
+    try { localStorage.setItem('iq-sport-theme', theme) } catch { /* local storage may be unavailable */ }
+  }, [theme])
 
   useEffect(() => {
     if (!supabase) return
@@ -454,7 +468,7 @@ export default function App() {
     gallery:'تصاویر مسابقات و مجموعه‌های ورزشی.', members:'مدیران و مسئولان هر مجموعه و سطح دسترسی آن‌ها.', settings:'تنظیمات سامانه و راه‌های ارتباط با پشتیبانی.'
   }
 
-  return <main className={dark ? 'dashboard dark' : 'dashboard'}>
+  return <main className={dark ? 'dashboard dark' : 'dashboard'} data-theme={theme}>
     <aside className={'sidebar ' + (mobileNav ? 'open' : '')}>
       <div className="side-brand"><div className="side-logo"><img src="/iq-sport-icon.svg" alt="IQ SPORT"/></div><div><b>IQ SPORT</b><small>ISLAM QALA</small></div><button className="close-nav" onClick={() => setMobileNav(false)}><X/></button></div>
       <div className="side-caption">مدیریت سامانه</div>
@@ -468,7 +482,7 @@ export default function App() {
         {notice && <div className="toast-note"><Check size={16}/>{notice}<button onClick={() => setNotice('')}><X size={15}/></button></div>}
         <div className="page-heading"><div><span className="eyebrow">سامانه هوشمند فوتبال اسلام‌قلعه</span><h1>{labels[section]}</h1><p>{sectionSubtitle[section]}</p></div>{section !== 'overview' && allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={18}/> ثبت مورد جدید</button>}</div>
 
-        {section === 'settings' ? <div className="settings-grid"><article className="settings-card"><div className="settings-icon"><MessageCircle size={25}/></div><div><h3>ارتباط با سازنده</h3><p>برای پشتیبانی، پیشنهادها و گزارش مشکلات مستقیماً در واتساپ پیام بفرستید.</p><b className="settings-phone" dir="ltr">0791884210</b><a className="whatsapp-link" href="https://wa.me/93791884210" target="_blank" rel="noreferrer">گفت‌وگو در واتساپ <ExternalLink size={16}/></a></div></article><article className="settings-card"><div className="settings-icon"><ShieldCheck size={25}/></div><div><h3>امنیت حساب</h3><p>ورود و ثبت‌نام با ایمیل و رمز عبور انجام می‌شود. شماره تماس در زمان ثبت‌نام اختیاری است.</p></div></article></div> : section === 'overview' ? <>
+        {section === 'settings' ? <div className="settings-grid"><article className="settings-card"><div className="settings-icon"><MessageCircle size={25}/></div><div><h3>ارتباط با سازنده</h3><p>برای پشتیبانی، پیشنهادها و گزارش مشکلات مستقیماً در واتساپ پیام بفرستید.</p><b className="settings-phone" dir="ltr">0791884210</b><a className="whatsapp-link" href="https://wa.me/93791884210" target="_blank" rel="noreferrer">گفت‌وگو در واتساپ <ExternalLink size={16}/></a></div></article><article className="settings-card"><div className="settings-icon"><ShieldCheck size={25}/></div><div><h3>امنیت حساب</h3><p>ورود و ثبت‌نام با ایمیل و رمز عبور انجام می‌شود. شماره تماس در زمان ثبت‌نام اختیاری است.</p></div></article><article className="settings-card theme-settings-card"><div className="settings-icon"><Palette size={25}/></div><div className="theme-settings-content"><h3>رنگ و تم برنامه</h3><p>با انتخاب هر رنگ، ظاهر بخش‌های اصلی برنامه تغییر می‌کند. انتخاب شما ذخیره می‌شود.</p><div className="theme-swatches">{themeChoices.map(item=><button type="button" key={item.id} className={theme===item.id?'theme-swatch active':'theme-swatch'} onClick={()=>setTheme(item.id)} aria-label={'انتخاب تم '+item.label} aria-pressed={theme===item.id}><i style={{background:item.color}}/><span>{item.label}</span>{theme===item.id&&<Check size={14}/>}</button>)}</div></div></article></div> : section === 'overview' ? <>
           <div className="welcome-banner"><div><span>خوش آمدید، {profile?.full_name || 'ورزش‌دوست'}</span><h2>فوتبال اسلام‌قلعه،<br/><em>یک‌جا و هوشمند</em></h2><p>مسابقات، مجموعه‌ها و رقابت‌های ورزشی را از یک مرکز مدیریت کنید.</p></div><div className="banner-ball"><Volleyball size={96}/></div></div>
           <div className="stat-grid">
             <div className="stat-card"><div className="stat-icon gold"><Building2/></div><span>مجموعه‌های ورزشی</span><b>{count('venues')}</b><small>سالن و زمین چمن</small></div>
