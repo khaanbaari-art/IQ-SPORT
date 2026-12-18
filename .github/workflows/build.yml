@@ -2,7 +2,7 @@ name: IQ SPORT build
 
 on:
   push:
-    branches: [main]
+    branches: [main, ui/pro-theme-system]
   pull_request:
     branches: [main]
   workflow_dispatch:
