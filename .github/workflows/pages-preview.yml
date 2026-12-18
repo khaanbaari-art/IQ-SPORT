@@ -3,7 +3,7 @@ name: IQ SPORT web preview
 on:
   push:
     branches:
-      - feature/iq-sport-design-settings-i18n
+      - main
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,8 @@ jobs:
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_OigtlboIsS397X7DhWft7A_K94llq6w' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
