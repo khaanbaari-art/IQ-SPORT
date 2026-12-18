@@ -59,6 +59,7 @@ export default function App() {
   const [drawBusy, setDrawBusy] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
   const [uploadFile, setUploadFile] = useState<File | null>(null)
+  const [selectedRecord, setSelectedRecord] = useState<{ section: Section; row: Row } | null>(null)
 
   const user = session?.user ?? null
   const isSuper = profile?.role === 'super_admin'
@@ -68,6 +69,7 @@ export default function App() {
   const teams = data.teams || []
   const matches = data.matches || []
   const tournaments = data.tournaments || []
+  const players = data.players || []
 
   useEffect(() => {
     if (!supabase) return
@@ -157,13 +159,17 @@ export default function App() {
   }
   const openEdit = (row: Row) => {
     setEditing(row)
-    const next = { ...row, ...(section === 'tournaments' ? { qualifiers_per_group: row.rules?.qualifiers_per_group ?? 2 } : {}) }
+    const existingScorers = Array.isArray(row.match_events) ? row.match_events.filter((event: Row) => event.type === 'goal' && event.player_id).map((event: Row) => ({ player_id: event.player_id, team_id: event.team_id, goals: Number(event.count || 1) })) : []
+    const next = { ...row, ...(section === 'tournaments' ? { qualifiers_per_group: row.rules?.qualifiers_per_group ?? 2 } : {}), ...(section === 'matches' ? { goal_scorers: existingScorers } : {}) }
     if (next.kickoff_at) next.kickoff_at = toLocalInput(next.kickoff_at)
     if (next.starts_at) next.starts_at = toLocalInput(next.starts_at)
     if (next.ends_at) next.ends_at = toLocalInput(next.ends_at)
     setForm(next); setFormError(''); setUploadFile(null); setModal(true)
   }
   const setField = (key: string, value: any) => setForm(old => ({ ...old, [key]: value }))
+  const addGoalScorer = () => setForm(old => ({ ...old, goal_scorers: [...(old.goal_scorers || []), { player_id: '', team_id: '', goals: 1 }] }))
+  const updateGoalScorer = (index: number, key: string, value: any) => setForm(old => ({ ...old, goal_scorers: (old.goal_scorers || []).map((item: Row, i: number) => i === index ? { ...item, [key]: value, ...(key === 'player_id' ? { team_id: players.find(p => p.id === value)?.team_id || '' } : {}) } : item) }))
+  const removeGoalScorer = (index: number) => setForm(old => ({ ...old, goal_scorers: (old.goal_scorers || []).filter((_: Row, i: number) => i !== index) }))
 
   const fields = useMemo<Field[]>(() => {
     const venueOptions = venues.map(v => ({ value: v.id, label: v.name }))
@@ -276,6 +282,16 @@ export default function App() {
       const table = tableFor[section]
       if (!table) throw new Error('بخش انتخاب‌شده معتبر نیست.')
       const payload: Row = { ...form }
+      if (section === 'matches') {
+        const scorers = (form.goal_scorers || []).filter((item: Row) => item.player_id && Number(item.goals) > 0)
+        if (payload.status === 'completed' && scorers.length) {
+          const homeGoals = scorers.filter((item: Row) => item.team_id === payload.home_team_id).reduce((sum: number, item: Row) => sum + Number(item.goals), 0)
+          const awayGoals = scorers.filter((item: Row) => item.team_id === payload.away_team_id).reduce((sum: number, item: Row) => sum + Number(item.goals), 0)
+          if (homeGoals !== Number(payload.home_score || 0) || awayGoals !== Number(payload.away_score || 0)) throw new Error('مجموع گل‌های ثبت‌شده بازیکنان باید با نتیجه مسابقه برابر باشد.')
+        }
+        payload.match_events = scorers.map((item: Row) => ({ type: 'goal', player_id: item.player_id, team_id: item.team_id, count: Number(item.goals) }))
+        delete payload.goal_scorers
+      }
       for (const field of fields) if (field.type === 'number' && payload[field.key] !== '' && payload[field.key] !== undefined) payload[field.key] = Number(payload[field.key])
       for (const field of fields) if (field.type === 'datetime-local' && payload[field.key]) payload[field.key] = new Date(payload[field.key]).toISOString()
       if (payload.tournament_id === '') payload.tournament_id = null
@@ -393,6 +409,13 @@ export default function App() {
     finally { setDrawBusy(null) }
   }
 
+  const getTopScorers = (tournamentId: string) => {
+    const totals: Record<string, number> = {}
+    matches.filter(m => m.tournament_id === tournamentId && m.status === 'completed').forEach(match => {
+      ;(Array.isArray(match.match_events) ? match.match_events : []).filter((event: Row) => event.type === 'goal' && event.player_id).forEach((event: Row) => { totals[event.player_id] = (totals[event.player_id] || 0) + Number(event.count || 1) })
+    })
+    return Object.entries(totals).map(([playerId, goals]) => ({ player: players.find(p => p.id === playerId), goals })).filter(item => item.player).sort((a, b) => b.goals - a.goals).slice(0, 10)
+  }
   const currentRows = (data[tableFor[section] || ''] || []).filter(row => {
     const q = search.trim().toLowerCase()
     if (!q) return true
