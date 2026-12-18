@@ -1,11 +1,9 @@
 name: IQ SPORT web preview
-# Deploy workflow runs from main; app source is built from the approved feature branch.
 
 on:
   push:
     branches:
-      - main
-      - ui/pro-theme-system
+      - feature/iq-sport-design-settings-i18n
   workflow_dispatch:
 
 permissions:
@@ -25,8 +23,6 @@ jobs:
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_OigtlboIsS397X7DhWft7A_K94llq6w' }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ui/pro-theme-system
       - uses: actions/setup-node@v4
         with:
           node-version: 22
