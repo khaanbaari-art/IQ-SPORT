@@ -29,3 +29,54 @@
 .settings-card h3{margin:2px 0 8px;font-size:15px}.settings-card p{font-size:12px;line-height:2;color:var(--muted);margin:0 0 12px}.settings-phone{display:block;font-size:13px;margin-bottom:12px;color:var(--text)}
 .whatsapp-link{display:inline-flex;align-items:center;gap:8px;background:#168b48;color:white;text-decoration:none;border-radius:10px;padding:10px 14px;font-size:11px;font-weight:800}
 @media(max-width:760px){.form-wrap{padding:23px 19px;border-radius:20px;box-shadow:none}.mobile-brand{margin-bottom:30px}.settings-grid{grid-template-columns:1fr}.settings-card{padding:18px}.auth-logo-orbit{width:86px;height:86px;border-radius:23px}.auth-logo-orbit img{border-radius:18px}}
+
+
+/* IQ SPORT: real app-wide color themes */
+.dashboard{--accent:#16734f;--accent-strong:#0d5138;--accent-soft:#e3f4eb;--accent-ink:#174b38;--accent-line:#c6e4d3;--accent-glow:#16734f24}
+.dashboard[data-theme="emerald"]{--accent:#16734f;--accent-strong:#0d5138;--accent-soft:#e3f4eb;--accent-ink:#174b38;--accent-line:#c6e4d3;--accent-glow:#16734f24}
+.dashboard[data-theme="ocean"]{--accent:#2368b5;--accent-strong:#174b89;--accent-soft:#e5f0ff;--accent-ink:#1b4d83;--accent-line:#c9ddf7;--accent-glow:#2368b524}
+.dashboard[data-theme="royal"]{--accent:#7050bd;--accent-strong:#51378f;--accent-soft:#f0eaff;--accent-ink:#533c8d;--accent-line:#d9cef4;--accent-glow:#7050bd24}
+.dashboard[data-theme="sunset"]{--accent:#c24a43;--accent-strong:#92332e;--accent-soft:#ffebe8;--accent-ink:#913b35;--accent-line:#f3cfca;--accent-glow:#c24a4324}
+.dashboard[data-theme="gold"]{--accent:#a47a2c;--accent-strong:#76551c;--accent-soft:#f8f0dd;--accent-ink:#795b25;--accent-line:#ead9b3;--accent-glow:#a47a2c24}
+.dashboard[data-theme="graphite"]{--accent:#536779;--accent-strong:#394c5d;--accent-soft:#eaf0f4;--accent-ink:#3e566b;--accent-line:#d2dde5;--accent-glow:#53677924}
+.dashboard .primary-btn{background:linear-gradient(135deg,var(--accent-strong),var(--accent));box-shadow:0 7px 18px var(--accent-glow);transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+.dashboard .primary-btn:hover{background:linear-gradient(135deg,var(--accent-strong),var(--accent));filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 10px 22px var(--accent-glow)}
+.dashboard .welcome-banner{background:radial-gradient(ellipse at 85% 15%,color-mix(in srgb,var(--accent) 75%,white 5%),transparent 46%),linear-gradient(115deg,var(--accent-strong),var(--accent));box-shadow:0 14px 34px var(--accent-glow)}
+.dashboard .nav-item.active{background:var(--accent-soft);color:var(--accent-ink);box-shadow:inset -3px 0 0 var(--accent)}
+.dashboard.dark .nav-item.active{background:color-mix(in srgb,var(--accent) 24%,var(--surface));color:color-mix(in srgb,var(--accent) 28%,white)}
+.dashboard .settings-icon{background:var(--accent-soft);color:var(--accent)}
+.dashboard .record-logo{color:var(--accent)}
+.dashboard .stat-icon.green{background:var(--accent-soft);color:var(--accent)}
+.dashboard .quick-links button svg:first-child{color:var(--accent)}
+.dashboard .text-link{color:var(--accent)}
+.dashboard .icon-btn:hover,.dashboard .outline-btn:hover{border-color:var(--accent-line);color:var(--accent);background:var(--accent-soft)}
+.dashboard .form-grid input:focus,.dashboard .form-grid select:focus,.dashboard .form-grid textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+.dashboard .standings-table .points,.dashboard .score{color:var(--accent)}
+.dashboard .empty-icon{color:var(--accent);background:var(--accent-soft)}
+.dashboard .side-brand .side-logo{box-shadow:0 5px 18px var(--accent-glow)}
+.dashboard .settings-layout{display:grid;gap:17px}
+.dashboard .settings-panel{background:var(--surface);border:1px solid var(--line);border-radius:19px;padding:22px}
+.dashboard .settings-section-title{display:flex;align-items:center;gap:13px;margin-bottom:18px}
+.dashboard .settings-section-title h3{font-size:16px;margin:0 0 5px}
+.dashboard .settings-section-title p{font-size:11px;line-height:1.9;color:var(--muted);margin:0}
+.dashboard .theme-picker-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.dashboard .theme-choice{position:relative;display:flex;align-items:center;gap:11px;text-align:right;min-width:0;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--surface2);color:var(--text);cursor:pointer;transition:border-color .18s ease,background .18s ease,transform .18s ease,box-shadow .18s ease}
+.dashboard .theme-choice:hover{transform:translateY(-2px);border-color:var(--accent-line)}
+.dashboard .theme-choice.selected{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent-glow)}
+.dashboard .theme-preview{display:flex;align-items:center;justify-content:center;gap:3px;flex:none;width:43px;height:43px;border-radius:12px;background:var(--surface);border:1px solid var(--line);direction:ltr}
+.dashboard .theme-preview i{display:block;width:9px;height:24px;border-radius:5px}
+.dashboard .theme-preview i:nth-child(2){height:31px}
+.dashboard .theme-choice-copy{display:grid;gap:4px;min-width:0;flex:1}
+.dashboard .theme-choice-copy b{font-size:11px;white-space:nowrap}
+.dashboard .theme-choice-copy small{font-size:9px;color:var(--muted);white-space:nowrap}
+.dashboard .theme-check{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;color:var(--accent)}
+.dashboard .appearance-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+.dashboard .appearance-row>div{display:grid;gap:4px}
+.dashboard .appearance-row b{font-size:12px}
+.dashboard .appearance-row small{font-size:10px;color:var(--muted)}
+.dashboard .appearance-toggle{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--accent-line);border-radius:11px;padding:9px 13px;background:var(--accent-soft);color:var(--accent-ink);font-size:11px;font-weight:800;cursor:pointer}
+.dashboard.dark .settings-panel,.dashboard.dark .settings-card{box-shadow:0 10px 30px #00000012}
+.dashboard .settings-card{transition:border-color .18s ease,transform .18s ease}
+.dashboard .settings-card:hover{border-color:var(--accent-line);transform:translateY(-1px)}
+@media(max-width:900px){.dashboard .theme-picker-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.dashboard .settings-panel{padding:16px}.dashboard .theme-picker-grid{grid-template-columns:1fr}.dashboard .theme-choice{padding:11px}.dashboard .appearance-row{align-items:flex-start;flex-direction:column}.dashboard .appearance-toggle{width:100%;justify-content:center}}
