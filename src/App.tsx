@@ -1,38 +1,64 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { cloneElement, isValidElement, useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode, type ReactElement } from 'react'
 import {
-  ArrowLeft, CalendarDays, Check, Home, ImagePlus, LogOut, Menu, Moon, Pencil, Plus, Search,
+  ArrowLeft, CalendarDays, Clock, Check, Home, ImagePlus, Newspaper, LogOut, Menu, Moon, Pencil, Plus, Search,
   ShieldCheck, Sun, Trophy, Users, Volleyball, X, MapPin, Phone, Trash2, UserRound,
-  CalendarCheck, Building2, RefreshCw, Shuffle, ListOrdered, Camera, Medal, Settings, MessageCircle, ExternalLink, Palette
+  CalendarCheck, Building2, RefreshCw, Shuffle, ListOrdered, Camera, Medal, Settings, MessageCircle, ExternalLink, History, Palette, Languages, LayoutGrid, UserCircle, ChevronLeft, Monitor
 } from 'lucide-react'
 import type { Session, User } from '@supabase/supabase-js'
+import { App as CapacitorApp } from '@capacitor/app'
 import { normalizeAfghanPhone, supabase } from './lib/supabase'
 
 type Row = Record<string, any>
-type Section = 'overview' | 'venues' | 'teams' | 'players' | 'matches' | 'tournaments' | 'bookings' | 'gallery' | 'members' | 'settings'
+type Section = 'overview' | 'venues' | 'teams' | 'players' | 'matches' | 'tournaments' | 'bookings' | 'gallery' | 'news' | 'members' | 'settings'
 type Field = { key: string; label: string; type?: string; required?: boolean; options?: { value: string; label: string }[]; placeholder?: string; wide?: boolean }
-type ThemeKey = 'emerald' | 'blue' | 'purple' | 'red' | 'gold' | 'slate'
-const themeChoices: { id: ThemeKey; label: string; color: string }[] = [
-  { id: 'emerald', label: 'سبز ورزشی', color: '#16734f' },
-  { id: 'blue', label: 'آبی', color: '#2368b5' },
-  { id: 'purple', label: 'بنفش', color: '#7050bd' },
-  { id: 'red', label: 'قرمز', color: '#c24a43' },
-  { id: 'gold', label: 'طلایی', color: '#a47a2c' },
-  { id: 'slate', label: 'خاکستری', color: '#536779' },
-]
+
+const matchTimeSlots = Array.from({ length: 24 }, (_, hour) => {
+  const next = (hour + 1) % 24
+  const format = (value: number) => { const h = value % 12 || 12; return String(h) + ':۰۰' }
+  const period = (value: number) => value >= 12 ? 'بعد از ظهر' : 'قبل از ظهر'
+  return { value: String(hour).padStart(2, '0') + ':00', label: format(hour) + ' تا ' + format(next) + ' ' + period(hour) }
+})
 
 const labels: Record<Section, string> = {
   overview: 'نمای کلی', venues: 'مجموعه‌های ورزشی', teams: 'تیم‌ها', players: 'بازیکنان',
-  matches: 'مسابقات', tournaments: 'لیگ‌ها و جام‌ها', bookings: 'رزرو زمین', gallery: 'گالری تصاویر', members: 'مدیریت دسترسی‌ها', settings: 'تنظیمات'
+  matches: 'مسابقات', tournaments: 'لیگ‌ها و جام‌ها', bookings: 'رزرو زمین', gallery: 'گالری تصاویر', news: 'اخبار', members: 'مدیریت دسترسی‌ها', settings: 'تنظیمات'
 }
+
+const englishText: Record<string, string> = Object.fromEntries([["نمای کلی","Dashboard"],["مجموعه‌های ورزشی","Sports venues"],["تیم‌ها","Teams"],["بازیکنان","Players"],["مسابقات","Matches"],["لیگ‌ها و جام‌ها","Leagues & Cups"],["رزرو زمین","Venue bookings"],["گالری تصاویر","Photo gallery"],["مدیریت دسترسی‌ها","Access management"],["تنظیمات","Settings"],["خطایی رخ داد. دوباره تلاش کنید.","Something went wrong. Please try again."],["دسترسی لازم برای این کار را ندارید. مدیر مجموعه باید دسترسی شما را فعال کند.","You do not have permission. Ask the venue manager to grant access."],["این مورد قبلاً ثبت شده است.","This item has already been registered."],["کاربر جدید","New user"],["اتصال سرور تنظیم نشده است.","Server connection is not configured."],["رمز عبور باید حداقل ۸ حرف یا عدد داشته باشد.","Password must contain at least 8 characters."],["یک آدرس ایمیل معتبر وارد کنید.","Enter a valid email address."],["نام کامل را وارد کنید.","Enter your full name."],["ایمیل خود را از طریق لینک تأیید ارسال‌شده بررسی کنید.","Please check your email for the verification link."],["حساب ساخته شد، اما تکمیل مشخصات حساب نیاز به بررسی مدیر دارد.","Your account was created, but profile completion needs administrator review."],["حساب شما با موفقیت ساخته شد.","Your account was created successfully."],["حساب ثبت شد. لطفاً صندوق ایمیل خود را برای دریافت لینک تأیید بررسی کنید.","Your account is registered. Check your inbox for the verification link."],["با موفقیت وارد شدید.","You signed in successfully."],["نام مجموعه","Venue name"],["نوع مجموعه","Venue type"],["سالن فوتسال","Futsal hall"],["زمین چمن","Football pitch"],["هر دو","Both"],["شهر / منطقه","City / area"],["اسلام‌قلعه","Islam Qala"],["آدرس دقیق","Full address"],["نام مدیر مجموعه","Venue manager"],["شماره تماس","Phone number"],["عرض جغرافیایی","Latitude"],["طول جغرافیایی","Longitude"],["لینک گوگل‌مپ","Google Maps link"],["توضیحات","Description"],["مجموعه ورزشی","Sports venue"],["نام تیم","Team name"],["نام کوتاه","Short name"],["نام سرپرست","Team manager"],["توضیحات تیم","Team description"],["وضعیت تأیید","Approval status"],["تأیید و انتشار","Approve and publish"],["در انتظار تأیید","Pending approval"],["تیم","Team"],["نام بازیکن","Player name"],["شماره پیراهن","Jersey number"],["پُست بازیکن","Player position"],["مجموعه برگزارکننده","Organizing venue"],["نام لیگ یا جام","League or cup name"],["نوع رقابت","Competition type"],["لیگ","League"],["جام حذفی","Knockout cup"],["دوستانه","Friendly"],["ترکیبی","Mixed"],["ساختار مسابقات","Tournament format"],["لیگ دوره‌ای","Round-robin league"],["حذفی","Knockout"],["گروهی","Group stage"],["گروهی و حذفی","Groups and knockout"],["تاریخ آغاز","Start date"],["تاریخ پایان","End date"],["وضعیت","Status"],["پیش‌نویس","Draft"],["منتشرشده","Published"],["در جریان","Ongoing"],["پایان‌یافته","Completed"],["قوانین و توضیحات","Rules and notes"],["تورنمنت (اختیاری)","Tournament (optional)"],["بدون تورنمنت","No tournament"],["تیم میزبان","Home team"],["تیم مهمان","Away team"],["تاریخ و ساعت","Date and time"],["نام زمین / سالن","Pitch / hall name"],["مرحله / هفته","Round / week"],["برنامه‌ریزی‌شده","Scheduled"],["زنده","Live"],["تمام‌شده","Finished"],["به‌تعویق‌افتاده","Postponed"],["لغوشده","Cancelled"],["گل میزبان","Home goals"],["گل مهمان","Away goals"],["یادداشت","Notes"],["مجموعه","Venue"],["نام زمین","Pitch name"],["عنوان رزرو","Booking title"],["شروع","Start"],["پایان","End"],["کاربر","User"],["بدون نام","Unnamed"],["سطح دسترسی","Access role"],["مالک مجموعه","Venue owner"],["مدیر مجموعه","Venue administrator"],["مسئول برگزاری تورنمنت","Tournament organizer"],["کارمند / ثبت مسابقه","Staff / match recorder"],["مسابقه (اختیاری)","Match (optional)"],["بدون مسابقه","No match"],["شرح تصویر","Image caption"],["تیم حذف‌شده","Removed team"],["ابتدا وارد حساب شوید.","Please sign in first."],["بخش انتخاب‌شده معتبر نیست.","The selected section is invalid."],["تیم میزبان و مهمان باید متفاوت باشند.","Home and away teams must be different."],["زمان پایان باید بعد از زمان شروع باشد.","The end time must be after the start time."],["این زمین در ساعت انتخاب‌شده قبلاً رزرو شده است.","This venue is already booked for the selected time."],["برای بارگذاری تصویر، مجموعه ورزشی را مشخص کنید.","Select a venue before uploading an image."],["اطلاعات با موفقیت ذخیره شد.","Information saved successfully."],["آیا از حذف این مورد مطمئن هستید؟","Are you sure you want to delete this item?"],["مورد حذف شد.","Item deleted."],["ابتدا تیم‌ها را انتخاب کنید.","Select teams first."],["تیم‌ها به تورنمنت افزوده شدند.","Teams added to the tournament."],["برای قرعه‌کشی حداقل دو تیم ثبت کنید.","Register at least two teams for the draw."],["برای این تورنمنت قبلاً مسابقه ساخته شده است؛ برای جلوگیری از بازی تکراری، قرعه‌کشی دوباره انجام نشد.","Matches already exist for this tournament. The draw was not repeated to avoid duplicate fixtures."],["مرحله گروهی","Group stage"],["برگشت","Return leg"],["مرحله حذفی","Knockout stage"],["قرعه‌کشی دستی بر اساس ترتیب ثبت تیم‌ها انجام شد.","Manual draw completed using the registered team order."],["قرعه‌کشی خودکار و برنامه اولیه مسابقات ساخته شد.","Automatic draw and initial fixture schedule created."],["نشان IQ SPORT","IQ SPORT logo"],["خوش آمدید","Welcome"],["ساخت حساب جدید","Create a new account"],["برای ادامه، وارد حساب خود شوید.","Sign in to continue."],["اطلاعات خود را برای ایجاد حساب وارد کنید.","Enter your details to create an account."],["ورود","Sign in"],["ثبت‌نام","Register"],["نام و نام خانوادگی","Full name"],["نام کامل","Full name"],["آدرس ایمیل","Email address"],["شماره تماس (اختیاری)","Phone number (optional)"],["رمز عبور","Password"],["حداقل ۸ حرف یا عدد","At least 8 characters"],["پنهان","Hide"],["نمایش","Show"],["لطفاً صبر کنید...","Please wait..."],["ورود به سامانه","Sign in"],["ایجاد حساب","Create account"],["اطلاعات هر حساب با دسترسی‌های امن نگهداری می‌شود.","Each account is protected with secure access controls."],["ورود و ثبت‌نام با ایمیل و رمز عبور انجام می‌شود؛ شماره تماس اختیاری است.","Sign-in and registration use email and password; phone number is optional."],["سامانه هوشمند ورزش","Smart sports platform"],["بازی‌ها را","Manage the game"],["حرفه‌ای مدیریت کن.","Professionally."],["از برنامه مسابقات تا جدول لیگ و آمار تیم‌ها؛ همه‌چیز در یک جایگاه.","From fixtures and league tables to team statistics — all in one place."],["دسترسی امن و جداگانه برای هر حساب","Secure, separate access for every account."],["به خانواده فوتبال اسلام‌قلعه بپیوندید","Join the Islam Qala football community."],["به‌تعویق","Postponed"],["در انتظار","Pending"],["تأییدشده","Approved"],["سالن و چمن","Hall and pitch"],["بدون مدیر","No manager"],["مشاهده موقعیت روی نقشه","View location on map"],["بدون شماره","No phone"],["بدون سرپرست","No manager"],["بازیکن","Player"],["میزبان","Home"],["مهمان","Away"],["جام","Cup"],["رقابت","Competition"],["مسئول تورنمنت","Tournament organizer"],["کارمند","Staff"],["تصویر مسابقه","Match photo"],["گالری مجموعه","Venue gallery"],["مدیر کل سامانه","System administrator"],["حساب کاربری","User account"],["بستن فهرست","Close menu"],["مدیریت سامانه","System management"],["تازه‌سازی","Refresh"],["تغییر حالت","Toggle appearance"],["سامانه هوشمند فوتبال اسلام‌قلعه","Islam Qala smart football platform"],["ثبت مورد جدید","Add new item"],["بازگشت به تنظیمات","Back to settings"],["خروج از حساب","Sign out"],["انتخاب کنید","Select an option"],["تصویر / لوگو","Image / logo"],["تیم‌های ثبت‌شده توسط کاربران عادی تا زمان تأیید مدیر مجموعه منتشر نمی‌شوند.","Teams submitted by regular users remain unpublished until approved by the venue manager."],["انصراف","Cancel"],["در حال ذخیره...","Saving..."],["ذخیره اطلاعات","Save information"],["ویرایش","Edit"],["حذف","Delete"],["نمایش تصویر","View image"],["مجموعه","Venue"],["ورزش‌دوست","sports fan"],["فوتبال اسلام‌قلعه،","Islam Qala football,"],["یک‌جا و هوشمند","united and smart"],["مسابقات، مجموعه‌ها و رقابت‌های ورزشی را از یک مرکز مدیریت کنید.","Manage matches, venues and sports competitions from one central hub."],["ورزش‌های سالنی","Indoor sports"],["زمین‌های چمن فوتبال","Football pitches"],["سالن‌های فوتسال","Futsal halls"],["مجموعه‌های ورزشی","Sports venues"],["تیم‌های ثبت‌شده","Registered teams"],["بازیکنان","Players"],["لیگ‌ها و جام‌ها","Leagues and cups"],["سالن و زمین چمن","Halls and football pitches"],["تیم تأییدشده","approved teams"],["در تیم‌های ثبت‌شده","Across registered teams"],["رقابت‌های ورزشی","Sports competitions"],["مسابقات پیش‌رو","Upcoming matches"],["برنامه بازی‌های ثبت‌شده","Scheduled fixtures"],["همه مسابقات","All matches"],["همه","All"],["لیگ‌ها و جام‌ها","Leagues and cups"],["رقابت‌های فعال و منتشرشده","Active and published competitions"],["مشاهده همه","View all"],["تورنمنتی موجود نیست","No tournaments yet"],["لیگ یا جام جدید ایجاد کنید.","Create a new league or cup."],["هنوز مسابقه‌ای ثبت نشده است","No matches have been registered yet"],["با ثبت مسابقه، برنامه بازی‌ها اینجا نمایش داده می‌شود.","Registered fixtures will appear here."],["جستجو در این بخش...","Search this section..."],["مورد","items"],["جدول امتیازات","Standings"],["بر پایه نتایج مسابقات پایان‌یافته","Based on completed match results"],["تیم","Team"],["ب","P"],["و","W"],["م","D"],["ش","L"],["تفاضل","GD"],["امتیاز","Pts"],["گروه ","Group "],["ثبت تیم‌ها و قرعه‌کشی","Register teams and draw fixtures"],["ابتدا تیم‌های شرکت‌کننده را انتخاب کنید؛ سپس قرعه‌کشی و برنامه بازی‌ها را بسازید.","Select participating teams, then create the draw and fixture schedule."],["ثبت تیم‌های انتخاب‌شده","Register selected teams"],["قرعه‌کشی خودکار","Automatic draw"],["قرعه‌کشی دستی","Manual draw"],["در حال دریافت اطلاعات...","Loading information..."],["هنوز اطلاعاتی ثبت نشده است","No information has been added yet"],["با افزودن مورد جدید، اطلاعات این بخش در سامانه نمایش داده می‌شود.","Add a new item to display information here."],["ثبت اولین مورد","Add the first item"],["مدیریت اطلاعات","Manage information"],["انتخاب کنید","Select an option"],["نمای کلی فعالیت‌های ورزشی اسلام‌قلعه","Sports activity overview for Islam Qala"],["سالن‌های فوتسال و زمین‌های چمن را مدیریت کنید.","Manage futsal halls and football pitches."],["تیم‌ها، نشان رسمی و وضعیت تأیید آن‌ها.","Teams, official badges and approval status."],["فهرست بازیکنان، شماره پیراهن و پُست بازی.","Player lists, shirt numbers and positions."],["برنامه مسابقات، زمان برگزاری و ثبت نتیجه.","Fixtures, kickoff times and match results."],["ساخت لیگ و جام، ثبت تیم‌ها و قرعه‌کشی.","Create leagues and cups, register teams and draw fixtures."],["رزرو و مدیریت ساعت‌های استفاده از زمین.","Manage venue reservations and time slots."],["تصاویر مسابقات و مجموعه‌های ورزشی.","Photos from matches and sports venues."],["مدیران و مسئولان هر مجموعه و سطح دسترسی آن‌ها.","Venue managers and access permissions."],["تنظیمات سامانه و راه‌های ارتباط با پشتیبانی.","System settings and support contacts."],["مشاهده و مدیریت مشخصات حساب","View and manage your profile"],["تم‌ها و رنگ‌بندی","Themes and colors"],["انتخاب از میان هشت رنگ سیستم","Choose from eight system colors"],["مدل آیکون‌ها","Icon styles"],["تغییر ظاهر آیکون‌های سراسر برنامه","Change icons throughout the app"],["زبان برنامه","App language"],["فارسی و انگلیسی","Persian and English"],["ارتباط با سازنده","Contact developer"],["مشخصات حساب واردشده","Signed-in account details"],["انتخاب تم رنگی","Choose a color theme"],["هشت رنگ برای ظاهر سراسر برنامه","Eight colors for the entire app"],["زمردی","Emerald"],["آبی","Blue"],["بنفش","Violet"],["گلبهی","Rose"],["نارنجی","Orange"],["فیروزه‌ای","Teal"],["خاکستری","Slate"],["طلایی","Gold"],["ظاهر یکپارچه آیکون‌های سیستم را انتخاب کنید","Choose a consistent icon style"],["گرد و مدرن","Rounded and modern"],["ساده و تیز","Simple and sharp"],["ضخیم و برجسته","Bold and prominent"],["زبان موردنظر را انتخاب کنید","Choose your preferred language"],["ترجمه کامل همه بخش‌ها در مرحله بعدی تکمیل می‌شود.","The app interface is available in Persian and English."],["برای پشتیبانی و پیشنهادها پیام بفرستید","Message us for support and suggestions"],["گفت‌وگو در واتساپ","Chat on WhatsApp"],["خوش آمدید، ","Welcome, "],["ورزش‌دوست","sports fan"],["فوتبال اسلام‌قلعه،","Islam Qala football,"],["یک‌جا و هوشمند","united and smart"],["مسابقات، مجموعه‌ها و رقابت‌های ورزشی را از یک مرکز مدیریت کنید.","Manage matches, venues and sports competitions from one central hub."],["نمای هوایی زمین فوتبال چمن","Aerial view of a football pitch"],["مسابقه فوتسال در سالن سرپوشیده","Futsal match in an indoor arena"],["سالن‌های فوتسال","Futsal halls"],["تیم‌های ثبت‌شده","Registered teams"],["تیم تأییدشده","approved teams"],["در تیم‌های ثبت‌شده","Across registered teams"],["رقابت‌های ورزشی","Sports competitions"],["مسابقات پیش‌رو","Upcoming matches"],["برنامه بازی‌های ثبت‌شده","Scheduled fixtures"],["همه مسابقات","All matches"],["رقابت‌های فعال و منتشرشده","Active and published competitions"],["مشاهده همه","View all"],["تورنمنتی موجود نیست","No tournaments yet"],["لیگ یا جام جدید ایجاد کنید.","Create a new league or cup."],["هنوز مسابقه‌ای ثبت نشده است","No matches have been registered yet"],["با ثبت مسابقه، برنامه بازی‌ها اینجا نمایش داده می‌شود.","Registered fixtures will appear here."],["جستجو در این بخش...","Search this section..."],["جدول امتیازات · ","Standings · "],["بر پایه نتایج مسابقات پایان‌یافته","Based on completed match results"],["تفاضل","GD"],["امتیاز","Points"],["گروه ","Group "],["ثبت تیم‌ها و قرعه‌کشی","Register teams and draw fixtures"],["ابتدا تیم‌های شرکت‌کننده را انتخاب کنید؛ سپس قرعه‌کشی و برنامه بازی‌ها را بسازید.","Select participating teams, then create the draw and fixture schedule."],["ثبت تیم‌های انتخاب‌شده","Register selected teams"],["قرعه‌کشی خودکار","Automatic draw"],["قرعه‌کشی دستی","Manual draw"],["در حال دریافت اطلاعات...","Loading information..."],["هنوز اطلاعاتی ثبت نشده است","No information has been added yet"],["با افزودن مورد جدید، اطلاعات این بخش در سامانه نمایش داده می‌شود.","Add a new item to display information here."],["ثبت اولین مورد","Add the first item"],["مدیریت اطلاعات","Manage information"],["بستن فهرست","Close menu"],["مدیریت سامانه","System management"],["ثبت مورد جدید","Add new item"],["بازگشت به تنظیمات","Back to settings"],["انتخاب کنید","Select an option"],["تصویر / لوگو","Image / logo"],["تیم‌های ثبت‌شده توسط کاربران عادی تا زمان تأیید مدیر مجموعه منتشر نمی‌شوند.","Teams submitted by regular users remain unpublished until approved by the venue manager."],["انصراف","Cancel"],["در حال ذخیره...","Saving..."],["ذخیره اطلاعات","Save information"],["ویرایش","Edit"],["حذف","Delete"],["نمایش تصویر","View image"],["سالن و زمین چمن","Halls and football pitches"],["سالن و چمن","Hall and pitch"],["بدون مدیر","No manager"],["بدون شماره","No phone"],["بدون سرپرست","No manager"],["تصویر مسابقه","Match photo"],["گالری مجموعه","Venue gallery"],["میزبان","Home"],["مهمان","Away"],["جام","Cup"],["رقابت","Competition"],["مسئول تورنمنت","Tournament organizer"],["کارمند","Staff"],["ک","U"],["تازه‌سازی","Refresh"],["تغییر حالت","Toggle appearance"],["سامانه هوشمند فوتبال اسلام‌قلعه","Islam Qala Smart Football"],["سامانه هوشمند ورزش","Smart Sports Platform"],["بازی‌ها را","Manage the game"],["حرفه‌ای مدیریت کن.","Professionally."],["از برنامه مسابقات تا جدول لیگ و آمار تیم‌ها؛ همه‌چیز در یک جایگاه.","From fixtures and league tables to team statistics — all in one place."],["دسترسی امن و جداگانه برای هر حساب","Secure, separate access for every account"],["به خانواده فوتبال اسلام‌قلعه بپیوندید","Join the Islam Qala football community"],["ثبت","Create"],["خوش آمدید،","Welcome,"],["جدول امتیازات ·","Standings ·"],["گروه","Group"]])
+
+function Localized({enabled, children}:{enabled:boolean;children:ReactNode}) {
+  if (!enabled) return <>{children}</>
+  const walk = (node: ReactNode): ReactNode => {
+    if (typeof node === 'string') {
+      const key = node.trim()
+      const value = englishText[key]
+      return value ? node.replace(key, value) : node
+    }
+    if (Array.isArray(node)) return node.map(item => walk(item))
+    if (isValidElement(node)) {
+      const props: Record<string, any> = { ...(node.props as any) }
+      for (const key of ['title','placeholder','aria-label','alt']) if (typeof props[key] === 'string') props[key] = englishText[props[key]] || props[key]
+      if (props.children !== undefined) props.children = walk(props.children)
+      return cloneElement(node as ReactElement<any>, props)
+    }
+    return node
+  }
+  return <>{walk(children)}</>
+}
+
 const icons: Record<Section, any> = {
   overview: Home, venues: Building2, teams: ShieldCheck, players: Users, matches: Volleyball,
-  tournaments: Trophy, bookings: CalendarCheck, gallery: Camera, members: Users, settings: Settings
+  tournaments: Trophy, bookings: CalendarCheck, gallery: Camera, news: Newspaper, members: Users, settings: Settings
 }
 const tableFor: Partial<Record<Section, string>> = {
   venues: 'venues', teams: 'teams', players: 'players', matches: 'matches',
-  tournaments: 'tournaments', bookings: 'venue_bookings', gallery: 'gallery_items'
+  tournaments: 'tournaments', bookings: 'venue_bookings', gallery: 'gallery_items', news: 'news', members: 'venue_members'
 }
-const faDate = (value?: string) => value ? new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium', timeStyle: value.includes('T') ? 'short' : undefined }).format(new Date(value)) : '—'
+const localDateKey = (date: Date) => [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-')
+const matchDateKey = (value?: string) => value ? localDateKey(new Date(value)) : ''
+const shiftDateKey = (offset: number) => { const d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+offset); return localDateKey(d) }
+const faDate = (value?: string, language: string = 'fa') => value ? new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'fa-IR-u-ca-persian', { dateStyle: 'medium', timeStyle: value.includes('T') ? 'short' : undefined }).format(new Date(value)) : '—'
+const solarToday = (date = new Date()) => { const parts = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year:'numeric', month:'numeric', day:'numeric', weekday:'long' }).formatToParts(date); const part = (type:string) => parts.find(p=>p.type===type)?.value || ''; return `${part('year')}/${part('month')}/${part('day')} ${part('weekday')}` }
 const toLocalInput = (value?: string) => value ? new Date(value).toISOString().slice(0, 16) : ''
 const prettyError = (error: any) => {
   const message = error?.message || 'خطایی رخ داد. دوباره تلاش کنید.'
@@ -53,6 +79,7 @@ export default function App() {
   const [message, setMessage] = useState('')
   const [profile, setProfile] = useState<Row | null>(null)
   const [section, setSection] = useState<Section>('overview')
+  const [homeMatchDay, setHomeMatchDay] = useState<'yesterday'|'today'|'tomorrow'>('today')
   const [data, setData] = useState<Record<string, Row[]>>({})
   const [memberships, setMemberships] = useState<Row[]>([])
   const [profiles, setProfiles] = useState<Row[]>([])
@@ -63,25 +90,62 @@ export default function App() {
   const [formError, setFormError] = useState('')
   const [search, setSearch] = useState('')
   const [dark, setDark] = useState(false)
-  const [theme, setTheme] = useState<ThemeKey>(() => { try { const saved = localStorage.getItem('iq-sport-theme') as ThemeKey | null; return saved && themeChoices.some(item => item.id === saved) ? saved : 'emerald' } catch { return 'emerald' } })
+  const [theme, setTheme] = useState(() => localStorage.getItem('iq-theme') || 'emerald')
+  const [iconStyle, setIconStyle] = useState(() => localStorage.getItem('iq-icons') || 'rounded')
+  const [language, setLanguage] = useState(() => localStorage.getItem('iq-language') || 'fa')
+  const [settingsPage, setSettingsPage] = useState('menu')
   const [mobileNav, setMobileNav] = useState(false)
+  const english = language === 'en'
+  const tr = (fa: string, en: string) => english ? en : fa
+  const displayLabels: Record<Section,string> = english ? {overview:'Dashboard',venues:'Sports venues',teams:'Teams',players:'Players',matches:'Matches',tournaments:'Leagues & Cups',bookings:'Bookings',gallery:'Gallery',news:'News',members:'Access management',settings:'Settings'} : labels
   const [selectedTeams, setSelectedTeams] = useState<string[]>([])
   const [drawBusy, setDrawBusy] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
   const [uploadFile, setUploadFile] = useState<File | null>(null)
+  const [transferPlayer, setTransferPlayer] = useState<Row | null>(null)
+  const [transferToTeam, setTransferToTeam] = useState('')
+  const [transferPublish, setTransferPublish] = useState(true)
+  const [transferTitle, setTransferTitle] = useState('')
+  const [transferBody, setTransferBody] = useState('')
+  const [transferImage, setTransferImage] = useState<File | null>(null)
+  const [transferBusy, setTransferBusy] = useState(false)
+  const [playerProfile, setPlayerProfile] = useState<Row | null>(null)
+  const [newsDetail, setNewsDetail] = useState<Row | null>(null)
+  const [matchDetail, setMatchDetail] = useState<Row | null>(null)
+  const [resultModal, setResultModal] = useState(false)
+  const [resultMatch, setResultMatch] = useState<Row | null>(null)
+  const [resultForm, setResultForm] = useState<Row>({ home_score: 0, away_score: 0, match_events: [], best_player_id: '', tournament_id: '' })
+  const [resultPhoto, setResultPhoto] = useState<File | null>(null)
+  const [resultBusy, setResultBusy] = useState(false)
+  const [playerHistory, setPlayerHistory] = useState<Row[]>([])
+  const [playerHistoryBusy, setPlayerHistoryBusy] = useState(false)
 
   const user = session?.user ?? null
+  useEffect(() => {
+    const onBack = () => { if (modal) setModal(false); else if (newsDetail) setNewsDetail(null); else if (matchDetail) setMatchDetail(null); else if (playerProfile) setPlayerProfile(null); else if (mobileNav) setMobileNav(false); else if (section === 'settings' && settingsPage !== 'menu') setSettingsPage('menu'); else if (section !== 'overview') { setSection('overview'); setSearch('') } }
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onBack() }
+    window.addEventListener('popstate', onBack); window.addEventListener('keydown', onKey)
+    let nativeHandle: { remove: () => Promise<void> } | undefined
+    void CapacitorApp.addListener('backButton', onBack).then(handle => { nativeHandle = handle })
+    return () => { window.removeEventListener('popstate', onBack); window.removeEventListener('keydown', onKey); void nativeHandle?.remove() }
+  }, [modal, newsDetail, matchDetail, playerProfile, mobileNav, section, settingsPage])
+  useEffect(() => { localStorage.setItem('iq-theme', theme) }, [theme])
+  useEffect(() => { localStorage.setItem('iq-icons', iconStyle) }, [iconStyle])
+  useEffect(() => { localStorage.setItem('iq-language', language) }, [language])
+  useEffect(() => { document.documentElement.lang = english ? 'en' : 'fa'; document.documentElement.dir = english ? 'ltr' : 'rtl' }, [english])
+  useEffect(() => { document.title = english ? 'IQ SPORT | Islam Qala Football' : 'IQ SPORT | فوتبال اسلام‌قلعه' }, [english])
   const isSuper = profile?.role === 'super_admin'
   const canManageVenue = (venueId?: string) => !!venueId && (isSuper || memberships.some(m => m.venue_id === venueId && ['owner', 'admin', 'organizer', 'staff'].includes(m.role)))
   const canAdminVenue = (venueId?: string) => !!venueId && (isSuper || memberships.some(m => m.venue_id === venueId && ['owner', 'admin'].includes(m.role)))
+  const canManageSharedTeams = isSuper || memberships.some(m => ['owner','admin','organizer','staff'].includes(m.role))
+  const canAdminSharedTeams = isSuper || memberships.some(m => ['owner','admin'].includes(m.role))
   const venues = data.venues || []
   const teams = data.teams || []
   const matches = data.matches || []
+  const homeDayOffset = homeMatchDay === 'yesterday' ? -1 : homeMatchDay === 'tomorrow' ? 1 : 0
+  const homeDayDate = shiftDateKey(homeDayOffset)
+  const homeDayMatches = matches.filter(m => matchDateKey(m.kickoff_at) === homeDayDate).sort((a,b)=>new Date(a.kickoff_at).getTime()-new Date(b.kickoff_at).getTime())
   const tournaments = data.tournaments || []
-
-  useEffect(() => {
-    try { localStorage.setItem('iq-sport-theme', theme) } catch { /* local storage may be unavailable */ }
-  }, [theme])
 
   useEffect(() => {
     if (!supabase) return
@@ -112,7 +176,7 @@ export default function App() {
     const profileRequest = currentProfile?.role === 'super_admin'
       ? supabase.from('profiles').select('id,full_name,phone,role').order('full_name')
       : supabase.from('profiles').select('id,full_name,phone,role').eq('id', currentUser.id)
-    const [v, t, p, tr, ma, b, g, vm, tt, pr] = await Promise.all([
+    const [v, t, p, tr, ma, b, g, vm, tt, pr, nw] = await Promise.all([
       supabase.from('venues').select('*').order('created_at', { ascending: false }),
       supabase.from('teams').select('*').order('created_at', { ascending: false }),
       supabase.from('players').select('*').order('created_at', { ascending: false }),
@@ -122,11 +186,12 @@ export default function App() {
       supabase.from('gallery_items').select('*').order('created_at', { ascending: false }),
       membershipRequest,
       supabase.from('tournament_teams').select('*').order('registered_at', { ascending: true }),
-      profileRequest
+      profileRequest,
+      supabase.from('news').select('*').eq('is_published', true).order('created_at', { ascending: false })
     ])
     setData({
       venues: v.data || [], teams: t.data || [], players: p.data || [],
-      tournaments: tr.data || [], matches: ma.data || [], venue_bookings: b.data || [], gallery_items: g.data || [], tournament_teams: tt.data || [], venue_members: vm.data || []
+      tournaments: tr.data || [], matches: ma.data || [], venue_bookings: b.data || [], gallery_items: g.data || [], tournament_teams: tt.data || [], venue_members: vm.data || [], news: nw.data || []
     })
     setMemberships(vm.data || [])
     setProfiles(pr.data || [])
@@ -167,21 +232,39 @@ export default function App() {
   const refresh = async () => { if (user) await loadAll(user) }
 
   const openCreate = () => {
-    setEditing(null); setForm({}); setFormError(''); setUploadFile(null); setModal(true)
+    const now = new Date()
+    const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+    setEditing(null); setForm(section === 'matches' ? { match_date: today, match_time: '19:00', status: 'scheduled' } : {}); setFormError(''); setUploadFile(null); setModal(true)
+  }
+  const openVenueMatch = (venue: Row) => {
+    const now = new Date()
+    const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+    history.pushState({ section: 'matches' }, '')
+    setSection('matches'); setSearch(''); setEditing(null)
+    setForm({ venue_id: venue.id, match_date: today, match_time: '19:00', court_name: venue.name, status: 'scheduled' })
+    setFormError(''); setUploadFile(null); setModal(true)
   }
   const openEdit = (row: Row) => {
     setEditing(row)
     const next = { ...row }
-    if (next.kickoff_at) next.kickoff_at = toLocalInput(next.kickoff_at)
+    if (next.kickoff_at) { const kickoff = new Date(next.kickoff_at); next.match_date = [kickoff.getFullYear(), String(kickoff.getMonth() + 1).padStart(2, '0'), String(kickoff.getDate()).padStart(2, '0')].join('-'); next.match_time = String(kickoff.getHours()).padStart(2, '0') + ':00' }
     if (next.starts_at) next.starts_at = toLocalInput(next.starts_at)
     if (next.ends_at) next.ends_at = toLocalInput(next.ends_at)
     setForm(next); setFormError(''); setUploadFile(null); setModal(true)
   }
   const setField = (key: string, value: any) => setForm(old => ({ ...old, [key]: value }))
+  const venueMapUrl = (row: Row) => {
+    const lat = String(row.latitude ?? '').trim()
+    const lng = String(row.longitude ?? '').trim()
+    if (lat && lng && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))) {
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lat + ',' + lng)}`
+    }
+    return String(row.map_url || '').trim()
+  }
 
   const fields = useMemo<Field[]>(() => {
-    const venueOptions = venues.map(v => ({ value: v.id, label: v.name }))
-    const teamOptions = teams.map(t => ({ value: t.id, label: t.name }))
+    const venueOptions = venues.filter(v => canManageVenue(v.id)).map(v => ({ value: v.id, label: v.name }))
+    const teamOptions = teams.filter(t => t.is_approved && t.is_active !== false).map(t => ({ value: t.id, label: t.name }))
     const tournamentOptions = tournaments.map(t => ({ value: t.id, label: t.name }))
     if (section === 'venues') return [
       { key: 'name', label: 'نام مجموعه', required: true },
@@ -193,16 +276,15 @@ export default function App() {
       { key: 'description', label: 'توضیحات', type: 'textarea', wide: true }
     ]
     if (section === 'teams') return [
-      { key: 'venue_id', label: 'مجموعه ورزشی', type: 'select', options: venueOptions, required: true },
-      { key: 'name', label: 'نام تیم', required: true }, { key: 'short_name', label: 'نام کوتاه' },
-      { key: 'manager_name', label: 'نام سرپرست' }, { key: 'contact_phone', label: 'شماره تماس' },
-      { key: 'description', label: 'توضیحات تیم', type: 'textarea', wide: true },
-      ...(editing && canManageVenue(editing.venue_id) ? [{ key: 'is_approved', label: 'وضعیت تأیید', type: 'select', options: [{ value: 'true', label: 'تأیید و انتشار' }, { value: 'false', label: 'در انتظار تأیید' }] }] : [])
+      { key: 'name', label: 'نام تیم', required: true, placeholder: 'نام تیم را بنویسید' },
+      { key: 'manager_name', label: 'نام سرپرست (اختیاری)', placeholder: 'نام سرپرست تیم' }, { key: 'contact_phone', label: 'شماره تماس (اختیاری)', placeholder: 'شماره تماس سرپرست' },
+      { key: 'description', label: 'توضیحات (اختیاری)', type: 'textarea', wide: true },
+      ...(editing && canAdminSharedTeams ? [{ key: 'is_approved', label: 'وضعیت تأیید', type: 'select', options: [{ value: 'true', label: 'تأیید و انتشار' }, { value: 'false', label: 'در انتظار تأیید' }] }] : [])
     ]
     if (section === 'players') return [
       { key: 'team_id', label: 'تیم', type: 'select', options: teamOptions, required: true },
-      { key: 'full_name', label: 'نام بازیکن', required: true },
-      { key: 'shirt_number', label: 'شماره پیراهن', type: 'number' }, { key: 'position', label: 'پُست بازیکن' }
+      { key: 'full_name', label: 'نام بازیکن', required: true, placeholder: 'نام و نام خانوادگی بازیکن' },
+      { key: 'shirt_number', label: 'شماره پیراهن', type: 'number', placeholder: 'مثلاً ۱۰' }, { key: 'position', label: 'پُست بازیکن', type: 'select', options: [{value:'دروازه‌بان',label:'دروازه‌بان'},{value:'مدافع',label:'مدافع'},{value:'هافبک',label:'هافبک'},{value:'مهاجم',label:'مهاجم'}] }
     ]
     if (section === 'tournaments') return [
       { key: 'venue_id', label: 'مجموعه برگزارکننده', type: 'select', options: venueOptions, required: true },
@@ -215,14 +297,12 @@ export default function App() {
     ]
     if (section === 'matches') return [
       { key: 'venue_id', label: 'مجموعه ورزشی', type: 'select', options: venueOptions, required: true },
-      { key: 'tournament_id', label: 'تورنمنت (اختیاری)', type: 'select', options: [{ value: '', label: 'بدون تورنمنت' }, ...tournamentOptions] },
-      { key: 'home_team_id', label: 'تیم میزبان', type: 'select', options: teamOptions, required: true },
-      { key: 'away_team_id', label: 'تیم مهمان', type: 'select', options: teamOptions, required: true },
-      { key: 'kickoff_at', label: 'تاریخ و ساعت', type: 'datetime-local' },
-      { key: 'court_name', label: 'نام زمین / سالن' }, { key: 'round_name', label: 'مرحله / هفته' },
-      { key: 'status', label: 'وضعیت', type: 'select', options: [{ value: 'scheduled', label: 'برنامه‌ریزی‌شده' }, { value: 'live', label: 'زنده' }, { value: 'completed', label: 'تمام‌شده' }, { value: 'postponed', label: 'به‌تعویق‌افتاده' }, { value: 'cancelled', label: 'لغوشده' }] },
-      { key: 'home_score', label: 'گل میزبان', type: 'number' }, { key: 'away_score', label: 'گل مهمان', type: 'number' },
-      { key: 'notes', label: 'یادداشت', type: 'textarea', wide: true }
+      { key: 'home_team_id', label: 'تیم اول', type: 'select', options: teamOptions, required: true },
+      { key: 'away_team_id', label: 'تیم دوم', type: 'select', options: teamOptions, required: true },
+      { key: 'match_date', label: 'تاریخ بازی', type: 'date', required: true },
+      { key: 'match_time', label: 'ساعت بازی (مدت: یک ساعت)', type: 'match-time', required: true },
+      { key: 'tournament_id', label: 'رویداد / جام مجموعه (اختیاری)', type: 'select', options: [{ value: '', label: 'بدون رویداد' }, ...tournaments.filter(t => !form.venue_id || t.venue_id === form.venue_id).map(t => ({ value: t.id, label: t.name }))] },
+      { key: 'notes', label: 'یادداشت (اختیاری)', type: 'textarea', wide: true }
     ]
     if (section === 'bookings') return [
       { key: 'venue_id', label: 'مجموعه', type: 'select', options: venueOptions, required: true },
@@ -243,7 +323,7 @@ export default function App() {
       { key: 'caption', label: 'شرح تصویر' }
     ]
     return []
-  }, [section, venues, teams, tournaments, matches, editing, profile, memberships, profiles])
+  }, [section, venues, teams, tournaments, matches, editing, profile, memberships, profiles, data.players, form.venue_id])
 
   function matchTitle(m: Row, allTeams: Row[]) {
     const home = allTeams.find(t => t.id === m.home_team_id)?.name || 'تیم میزبان'
@@ -293,15 +373,53 @@ export default function App() {
       for (const field of fields) if (field.type === 'datetime-local' && payload[field.key]) payload[field.key] = new Date(payload[field.key]).toISOString()
       if (payload.tournament_id === '') payload.tournament_id = null
       if (payload.match_id === '') payload.match_id = null
-      if (section === 'venues') payload.created_by = user.id
+      if (section === 'venues') {
+        payload.created_by = user.id
+        const hasLat = String(payload.latitude ?? '').trim() !== ''
+        const hasLng = String(payload.longitude ?? '').trim() !== ''
+        if (hasLat !== hasLng) throw new Error('برای ثبت موقعیت، عرض و طول جغرافیایی را هر دو وارد کنید.')
+        if (hasLat && hasLng) {
+          const lat = Number(payload.latitude), lng = Number(payload.longitude)
+          if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) throw new Error('مختصات جغرافیایی معتبر نیست.')
+          if (!String(payload.map_url || '').trim()) payload.map_url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lat + ',' + lng)}`
+        }
+      }
       if (section === 'teams') {
         payload.created_by = editing?.created_by || user.id
-        payload.is_approved = editing ? payload.is_approved === true || payload.is_approved === 'true' : canManageVenue(payload.venue_id)
+        payload.venue_id = editing?.venue_id || null
+        payload.is_approved = editing ? (canAdminSharedTeams ? payload.is_approved === true || payload.is_approved === 'true' : !!editing.is_approved) : false
       }
-      if (section === 'matches') payload.created_by = user.id
+      if (section === 'matches') {
+        if (!canManageVenue(payload.venue_id)) throw new Error('دسترسی ثبت مسابقه برای این مجموعه فعال نیست.')
+        if (payload.home_team_id === payload.away_team_id) throw new Error('تیم میزبان و مهمان باید متفاوت باشند.')
+        const homeTeam = teams.find(t => t.id === payload.home_team_id && t.is_approved && t.is_active !== false)
+        const awayTeam = teams.find(t => t.id === payload.away_team_id && t.is_approved && t.is_active !== false)
+        if (!homeTeam || !awayTeam) throw new Error('فقط تیم‌های تأییدشده و فعال قابل انتخاب هستند.')
+        if (!payload.match_date || !payload.match_time) throw new Error('تاریخ و ساعت بازی را انتخاب کنید.')
+        if (!editing && ![shiftDateKey(0), shiftDateKey(1)].includes(payload.match_date)) throw new Error('ثبت مسابقه فقط برای امروز و فردا امکان‌پذیر است.')
+        payload.kickoff_at = new Date(payload.match_date + 'T' + payload.match_time + ':00').toISOString()
+        delete payload.match_date; delete payload.match_time
+        payload.created_by = user.id; payload.status = editing?.status || 'scheduled'
+        payload.court_name = payload.court_name || venues.find(v => v.id === payload.venue_id)?.name || null
+        payload.match_events = Array.isArray(editing?.match_events) ? editing.match_events : []
+        payload.home_score = editing?.home_score ?? null; payload.away_score = editing?.away_score ?? null
+        payload.best_player_id = editing?.best_player_id || null
+        payload.best_player_photo_url = editing?.best_player_photo_url || null
+      }
       if (section === 'tournaments') { payload.created_by = user.id; if (!payload.status) payload.status = 'draft' }
       if (section === 'bookings') { payload.booked_by = user.id; payload.status = 'pending' }
-      if (section === 'gallery') { payload.uploaded_by = user.id; payload.media_type = 'image' }
+      if (section === 'gallery') {
+        payload.uploaded_by = user.id
+        payload.media_type = 'image'
+        if (uploadFile) {
+          if (!payload.venue_id) throw new Error('برای بارگذاری تصویر، مجموعه ورزشی را مشخص کنید.')
+          // Upload first: gallery_items.media_url is NOT NULL, so the URL must
+          // be present in the initial INSERT rather than added in a later UPDATE.
+          payload.media_url = await uploadMedia(uploadFile, payload.venue_id)
+        } else if (!payload.media_url) {
+          throw new Error('لطفاً تصویر گالری را انتخاب کنید.')
+        }
+      }
       if (section === 'players') payload.is_active = true
       if (section === 'matches' && payload.home_team_id === payload.away_team_id) throw new Error('تیم میزبان و مهمان باید متفاوت باشند.')
       if (section === 'bookings') {
@@ -321,11 +439,12 @@ export default function App() {
         const member = await supabase.from('venue_members').insert({ venue_id: saved.id, user_id: user.id, role: 'owner' })
         if (member.error) console.warn('venue owner membership', member.error)
       }
-      if (uploadFile && saved?.id && ['venues','teams','players','gallery','tournaments'].includes(section)) {
-        const venueId = section === 'venues' ? saved.id : section === 'teams' ? payload.venue_id : section === 'players' ? teams.find(t => t.id === payload.team_id)?.venue_id : payload.venue_id
-        if (!venueId) throw new Error('برای بارگذاری تصویر، مجموعه ورزشی را مشخص کنید.')
+      if (uploadFile && saved?.id && ['venues','teams','players','tournaments','matches'].includes(section)) {
+        const selectedTeam = section === 'players' ? teams.find(t => t.id === payload.team_id) : null
+        const venueId = section === 'venues' ? saved.id : section === 'teams' ? (payload.venue_id || 'global-teams') : section === 'players' ? (selectedTeam ? (selectedTeam.venue_id || 'global-teams') : null) : payload.venue_id
+        if (!venueId) throw new Error(section === 'players' ? 'ابتدا تیم بازیکن را انتخاب کنید.' : 'مجموعه ورزشی را مشخص کنید.')
         const url = await uploadMedia(uploadFile, venueId)
-        const column = section === 'venues' ? 'logo_url' : section === 'teams' ? 'logo_url' : section === 'players' ? 'photo_url' : section === 'tournaments' ? 'banner_url' : 'media_url'
+        const column = section === 'venues' ? 'logo_url' : section === 'teams' ? 'logo_url' : section === 'players' ? 'photo_url' : section === 'tournaments' ? 'banner_url' : section === 'matches' ? 'best_player_photo_url' : 'media_url'
         const updated = await supabase.from(table).update({ [column]: url }).eq('id', saved.id)
         if (updated.error) throw updated.error
       }
@@ -333,6 +452,81 @@ export default function App() {
       await refresh()
     } catch (error: any) { setFormError(prettyError(error)) }
     finally { setBusy(false) }
+  }
+
+  function openResultEditor(row: Row) {
+    setResultMatch(row)
+    setResultForm({ home_score: Number(row.home_score ?? 0), away_score: Number(row.away_score ?? 0), match_events: Array.isArray(row.match_events) ? row.match_events : [], best_player_id: row.best_player_id || '', tournament_id: row.tournament_id || '' })
+    setResultPhoto(null); setFormError(''); setResultModal(true)
+  }
+
+  async function saveMatchResult(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase || !user || !resultMatch) return
+    if (!canManageVenue(resultMatch.venue_id)) { setFormError('دسترسی ثبت نتیجه این مسابقه را ندارید.'); return }
+    setResultBusy(true); setFormError('')
+    try {
+      const homeScore = Number(resultForm.home_score), awayScore = Number(resultForm.away_score)
+      if (!Number.isInteger(homeScore) || !Number.isInteger(awayScore) || homeScore < 0 || awayScore < 0) throw new Error('تعداد گل‌های هر دو تیم باید عدد صفر یا بیشتر باشد.')
+      const validEvents = (Array.isArray(resultForm.match_events) ? resultForm.match_events : []).filter((ev: Row) => ev.type === 'goal' || ev.type === 'card')
+      const homeGoals = validEvents.filter((ev: Row) => ev.type === 'goal' && ev.team_id === resultMatch.home_team_id).reduce((n: number, ev: Row) => n + Number(ev.count || 1), 0)
+      const awayGoals = validEvents.filter((ev: Row) => ev.type === 'goal' && ev.team_id === resultMatch.away_team_id).reduce((n: number, ev: Row) => n + Number(ev.count || 1), 0)
+      if (homeGoals > homeScore || awayGoals > awayScore) throw new Error('تعداد گل‌زنان ثبت‌شده نمی‌تواند از نتیجه نهایی بیشتر باشد.')
+      const update: Row = { home_score: homeScore, away_score: awayScore, match_events: validEvents, best_player_id: resultForm.best_player_id || null, tournament_id: resultForm.tournament_id || null, status: 'completed' }
+      if (resultPhoto) update.best_player_photo_url = await uploadMedia(resultPhoto, resultMatch.venue_id)
+      const { error } = await supabase.from('matches').update(update).eq('id', resultMatch.id)
+      if (error) throw error
+      setResultModal(false); setMatchDetail(null); setResultPhoto(null); setNotice('نتیجه ثبت شد و مسابقه به‌صورت خودکار پایان‌یافته شد.')
+      await refresh()
+    } catch (error: any) { setFormError(prettyError(error)) }
+    finally { setResultBusy(false) }
+  }
+
+  async function deleteMatch(row: Row) {
+    if (!supabase || !canManageVenue(row.venue_id)) return
+    if (!confirm('آیا از حذف این مسابقه مطمئن هستید؟ این کار قابل بازگشت نیست.')) return
+    const { error } = await supabase.from('matches').delete().eq('id', row.id)
+    if (error) setNotice(prettyError(error))
+    else { setMatchDetail(null); setNotice('مسابقه حذف شد.'); await refresh() }
+  }
+
+  async function openPlayerProfile(row: Row) {
+    setPlayerProfile(row)
+    setPlayerHistory([])
+    setPlayerHistoryBusy(true)
+    if (supabase) {
+      const { data: history, error } = await supabase.from('player_transfers').select('*').eq('player_id', row.id).order('transferred_at', { ascending: true })
+      if (!error) setPlayerHistory(history || [])
+      else setNotice(prettyError(error))
+    }
+    setPlayerHistoryBusy(false)
+  }
+
+  function openTransfer(row: Row) {
+    const from = teams.find(t => t.id === row.team_id)
+    setTransferPlayer(row); setTransferToTeam(''); setTransferPublish(true)
+    setTransferTitle(''); setTransferBody(from ? `بازیکن ${row.full_name} از تیم ${from.name} به تیم جدید پیوست.` : '')
+    setTransferImage(null); setFormError('')
+  }
+
+  async function submitTransfer(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase || !transferPlayer || !transferToTeam) return
+    setTransferBusy(true); setFormError('')
+    try {
+      const from = teams.find(t => t.id === transferPlayer.team_id)
+      const to = teams.find(t => t.id === transferToTeam)
+      if (!from || !to) throw new Error('تیم مبدأ یا مقصد معتبر نیست.')
+      const title = transferTitle.trim() || `${transferPlayer.full_name} از تیم ${from.name} به ${to.name} پیوست.`
+      const body = transferBody.trim() || `در تازه‌ترین نقل‌وانتقالات فوتبال اسلام‌قلعه، ${transferPlayer.full_name} پس از حضور در تیم ${from.name} به تیم ${to.name} پیوست. برای این بازیکن در تیم جدید آرزوی موفقیت داریم.`
+      const imageUrl = transferImage ? await uploadMedia(transferImage, 'global-teams') : transferPlayer.photo_url || null
+      const { error } = await supabase.rpc('transfer_player', { p_player_id: transferPlayer.id, p_to_team_id: transferToTeam, p_publish_news: transferPublish, p_news_title: title, p_news_body: body, p_image_url: imageUrl })
+      if (error) throw error
+      setTransferPlayer(null); setTransferImage(null)
+      setNotice(transferPublish ? 'بازیکن منتقل شد و خبر همراه تصویر منتشر گردید.' : 'بازیکن با موفقیت به تیم جدید منتقل شد.')
+      await refresh()
+    } catch (error: any) { setFormError(prettyError(error)) }
+    finally { setTransferBusy(false) }
   }
 
   async function removeRecord(row: Row) {
@@ -404,17 +598,20 @@ export default function App() {
     return Object.values(row).some(value => String(value ?? '').toLowerCase().includes(q))
   })
   const allowedCreate = section === 'venues' ? isSuper
-    : section === 'teams' ? venues.length > 0
-    : section === 'players' ? teams.some(t => canManageVenue(t.venue_id))
+    : section === 'teams' ? !!user
+    : section === 'players' ? teams.some(t => t.created_by === user?.id || (t.is_approved && canManageSharedTeams))
     : section === 'tournaments' || section === 'matches' ? venues.some(v => canManageVenue(v.id))
     : section === 'bookings' ? !!user
     : section === 'gallery' ? venues.some(v => canManageVenue(v.id))
     : section === 'members' ? isSuper
+    : section === 'news' ? false
     : false
 
-  function openSection(next: Section) { setSection(next); setSearch(''); setMobileNav(false); setNotice('') }
+  function openSettingsPage(page: string) { history.pushState({ settingsPage: page }, ''); setSettingsPage(page) }
 
-  if (!session) return <main className="auth-layout">
+  function openSection(next: Section) { history.pushState({ section: next }, ''); setSection(next); setSearch(''); setMobileNav(false); setNotice(''); if (next === 'settings') setSettingsPage('menu') }
+
+  if (!session) return <main className="auth-layout" dir={english ? 'ltr' : 'rtl'}><Localized enabled={english}>
     <section className="visual-panel">
       <div className="visual-brand"><div className="auth-logo-orbit"><img src="/iq-sport-icon.svg" alt="نشان IQ SPORT" /></div><div><b>IQ SPORT</b><span>ISLAM QALA</span></div></div>
       <div className="visual-copy"><span className="eyebrow">سامانه هوشمند ورزش</span><h1>بازی‌ها را<br /><em>حرفه‌ای مدیریت کن.</em></h1><p>از برنامه مسابقات تا جدول لیگ و آمار تیم‌ها؛ همه‌چیز در یک جایگاه.</p></div>
@@ -437,9 +634,9 @@ export default function App() {
       <p className="security-note"><ShieldCheck size={16} /> اطلاعات هر حساب با دسترسی‌های امن نگهداری می‌شود.</p>
       <p className="sms-note">ورود و ثبت‌نام با ایمیل و رمز عبور انجام می‌شود؛ شماره تماس اختیاری است.</p>
     </div></section>
-  </main>
+  </Localized></main>
 
-  const sideNav: Section[] = ['overview','venues','teams','players','matches','tournaments','bookings','gallery', ...(isSuper ? ['members' as Section] : []), 'settings']
+  const sideNav: Section[] = ['overview','venues','teams','players','matches','tournaments','gallery','news', ...(isSuper ? ['members' as Section] : []), 'settings']
   const count = (key: string) => (data[key] || []).length
   const venueName = (id: string) => venues.find(v => v.id === id)?.name || 'مجموعه'
   const profileName = (id: string) => profiles.find(p => p.id === id)?.full_name || 'کاربر'
@@ -447,13 +644,14 @@ export default function App() {
   const statusLabel: Record<string,string> = { scheduled:'برنامه‌ریزی‌شده', live:'زنده', completed:'پایان‌یافته', postponed:'به‌تعویق', cancelled:'لغوشده', draft:'پیش‌نویس', published:'منتشرشده', ongoing:'در جریان', pending:'در انتظار', confirmed:'تأییدشده' }
 
   const renderRecord = (row: Row): ReactNode => {
-    if (section === 'venues') return <><div className="record-main"><div className="record-logo">{row.logo_url ? <img src={row.logo_url} /> : <Building2 />}</div><div><b>{row.name}</b><span><MapPin size={13} /> {row.address || row.city || 'اسلام‌قلعه'} · {row.venue_type === 'outdoor' ? 'زمین چمن' : row.venue_type === 'both' ? 'سالن و چمن' : 'سالن فوتسال'} · {row.manager_name || 'بدون مدیر'}</span>{row.map_url && <a className="text-link" href={row.map_url} target="_blank" rel="noreferrer">مشاهده موقعیت روی نقشه</a>}</div></div><span className="record-meta">{row.phone || 'بدون شماره'}</span></>
-    if (section === 'teams') return <><div className="record-main"><div className="record-logo">{row.logo_url ? <img src={row.logo_url} /> : <ShieldCheck />}</div><div><b>{row.name}</b><span>{venueName(row.venue_id)} · {row.manager_name || 'بدون سرپرست'}</span></div></div><span className={'pill ' + (row.is_approved ? 'good' : 'wait')}>{row.is_approved ? 'تأییدشده' : 'در انتظار تأیید'}</span></>
-    if (section === 'players') return <><div className="record-main"><div className="record-logo">{row.photo_url ? <img src={row.photo_url} /> : <UserRound />}</div><div><b>{row.full_name}</b><span>{teamName(row.team_id)} · {row.position || 'بازیکن'} </span></div></div><span className="number-chip">#{row.shirt_number ?? '—'}</span></>
-    if (section === 'matches') return <div className="match-record"><div className="match-team"><b>{teamName(row.home_team_id)}</b><span>میزبان</span></div><div className="score">{row.status === 'completed' || row.status === 'live' ? `${row.home_score ?? 0} : ${row.away_score ?? 0}` : 'VS'}</div><div className="match-team"><b>{teamName(row.away_team_id)}</b><span>مهمان</span></div><div className="match-info"><span><CalendarDays size={13}/>{faDate(row.kickoff_at)}</span><span className={'pill ' + (row.status === 'live' ? 'live' : '')}>{statusLabel[row.status] || row.status}</span><small>{venueName(row.venue_id)}</small></div></div>
+    if (section === 'venues') return <><div className="record-main"><div className="record-logo">{row.logo_url ? <img src={row.logo_url} /> : <Building2 />}</div><div><b>{row.name}</b><span><MapPin size={13} /> {row.address || row.city || 'اسلام‌قلعه'} · {row.venue_type === 'outdoor' ? 'زمین چمن' : row.venue_type === 'both' ? 'سالن و چمن' : 'سالن فوتسال'} · {row.manager_name || 'بدون مدیر'}</span>{venueMapUrl(row) && <a className="text-link" href={venueMapUrl(row)} target="_blank" rel="noopener noreferrer">مشاهده موقعیت در گوگل‌مپ</a>}</div></div><span className="record-meta">{row.phone || 'بدون شماره'}</span></>
+    if (section === 'teams') { const roster = (data.players || []).filter((player: Row) => player.team_id === row.id); return <><div className="team-record-main"><div className="record-main"><div className="record-logo">{row.logo_url ? <img src={row.logo_url} /> : <ShieldCheck />}</div><div><b>{row.name}</b><span>{row.venue_id ? venueName(row.venue_id) : 'تیم مشترک همه مجموعه‌ها'} · {row.manager_name || 'بدون سرپرست'}</span></div></div><div className="team-roster"><div className="team-roster-heading"><Users size={14}/><b>بازیکنان تیم</b><span>{roster.length} نفر</span></div>{roster.length ? <div className="team-roster-list">{roster.map((player: Row) => <div className="team-roster-player" key={player.id}>{player.photo_url ? <img src={player.photo_url} alt={player.full_name}/> : <UserRound size={14}/>}<span>{player.full_name}</span>{player.shirt_number !== null && player.shirt_number !== undefined && <small>#{player.shirt_number}</small>}</div>)}</div> : <small className="team-roster-empty">هنوز بازیکنی برای این تیم ثبت نشده است.</small>}</div></div><span className={'pill ' + (row.is_approved ? 'good' : 'wait')}>{row.is_approved ? 'تأییدشده' : 'در انتظار تأیید'}</span></> }
+    if (section === 'players') return <><div className="record-main"><div className="record-logo">{row.photo_url ? <img src={row.photo_url} /> : <UserRound />}</div><div><b>{row.full_name}</b><span>{row.player_code || 'کد در حال تولید'} · {teamName(row.team_id)} · {row.position || 'بازیکن'}</span><small className="player-open-hint">مشاهده پرونده و سوابق بازیکن</small></div></div><span className="number-chip">#{row.shirt_number ?? '—'}</span></>
+    if (section === 'news') return <div className="record-main"><div className="record-logo">{row.image_url ? <img src={row.image_url} alt={row.title}/> : <Newspaper />}</div><div><b>{row.title}</b><span>{row.category === 'player_transfer' ? 'نقل‌وانتقال بازیکن' : 'خبر ورزشی'} · {faDate(row.created_at, language)}</span></div><span className="news-open-hint">مشاهده خبر کامل</span></div>
+    if (section === 'matches') { const h=teams.find(t=>t.id===row.home_team_id), a=teams.find(t=>t.id===row.away_team_id); const start=row.kickoff_at?new Date(row.kickoff_at):null; const end=start?new Date(start.getTime()+60*60*1000):null; const timeLabel=start&&end?start.toLocaleTimeString('fa-AF',{hour:'numeric',minute:'2-digit'})+' تا '+end.toLocaleTimeString('fa-AF',{hour:'numeric',minute:'2-digit'}):'ساعت تعیین نشده'; return <div className="match-record-pro"><div className="match-pro-teams"><div className="match-pro-team"><div className="match-pro-logo">{h?.logo_url?<img src={h.logo_url}/>:<ShieldCheck/>}</div><b>{h?.name||'تیم میزبان'}</b></div><div className="match-pro-center"><strong>{row.status==='completed'||row.status==='live'?(String(row.home_score??0)+' : '+String(row.away_score??0)):'VS'}</strong><span className="pill">{statusLabel[row.status]||row.status}</span></div><div className="match-pro-team"><div className="match-pro-logo">{a?.logo_url?<img src={a.logo_url}/>:<ShieldCheck/>}</div><b>{a?.name||'تیم مهمان'}</b></div></div><div className="match-pro-meta"><span><CalendarDays size={14}/>{faDate(row.kickoff_at,language)}</span><span><Clock size={14}/>{timeLabel}</span><span><MapPin size={14}/>{row.court_name||venueName(row.venue_id)}</span></div></div> }
     if (section === 'tournaments') return <><div className="record-main"><div className="record-logo trophy"><Trophy /></div><div><b>{row.name}</b><span>{venueName(row.venue_id)} · {row.tournament_type === 'cup' ? 'جام' : row.tournament_type === 'league' ? 'لیگ' : 'رقابت'}</span></div></div><span className="pill">{statusLabel[row.status] || row.status}</span></>
     if (section === 'members') return <><div className="record-main"><div className="record-logo"><Users/></div><div><b>{profileName(row.user_id)}</b><span>{venueName(row.venue_id)} · {row.role === 'owner' ? 'مالک مجموعه' : row.role === 'admin' ? 'مدیر مجموعه' : row.role === 'organizer' ? 'مسئول تورنمنت' : 'کارمند'}</span></div></div><span className="pill good">فعال</span></>
-    if (section === 'bookings') return <><div className="record-main"><div className="record-logo"><CalendarCheck /></div><div><b>{row.title || row.court_name}</b><span>{venueName(row.venue_id)} · {row.court_name}</span></div></div><span className="record-meta">{faDate(row.starts_at)} تا {faDate(row.ends_at)}</span></>
+    if (section === 'bookings') return <><div className="record-main"><div className="record-logo"><CalendarCheck /></div><div><b>{row.title || row.court_name}</b><span>{venueName(row.venue_id)} · {row.court_name}</span></div></div><span className="record-meta">{faDate(row.starts_at, language)} تا {faDate(row.ends_at, language)}</span></>
     return <><div className="record-main"><div className="record-logo">{row.media_url ? <img src={row.media_url} /> : <Camera />}</div><div><b>{row.caption || 'تصویر مسابقه'}</b><span>{venueName(row.venue_id)} · {row.match_id ? 'تصویر مسابقه' : 'گالری مجموعه'}</span></div></div>{row.media_url && <a href={row.media_url} target="_blank" rel="noreferrer" className="text-link">نمایش تصویر</a>}</>
   }
 
@@ -465,56 +663,121 @@ export default function App() {
     matches:'برنامه مسابقات، زمان برگزاری و ثبت نتیجه.',
     tournaments:'ساخت لیگ و جام، ثبت تیم‌ها و قرعه‌کشی.',
     bookings:'رزرو و مدیریت ساعت‌های استفاده از زمین.',
-    gallery:'تصاویر مسابقات و مجموعه‌های ورزشی.', members:'مدیران و مسئولان هر مجموعه و سطح دسترسی آن‌ها.', settings:'تنظیمات سامانه و راه‌های ارتباط با پشتیبانی.'
+    gallery:'تصاویر مسابقات و مجموعه‌های ورزشی.', news:'خبرها و نقل‌وانتقالات فوتبال اسلام‌قلعه.', members:'مدیران و مسئولان هر مجموعه و سطح دسترسی آن‌ها.', settings:'تنظیمات سامانه و راه‌های ارتباط با پشتیبانی.'
   }
 
-  return <main className={dark ? 'dashboard dark' : 'dashboard'} data-theme={theme}>
+  return <main data-theme={theme} data-icons={iconStyle} dir={language === 'en' ? 'ltr' : 'rtl'} className={(dark ? 'dashboard dark' : 'dashboard') + (english ? ' english' : '')}><Localized enabled={english}>
     <aside className={'sidebar ' + (mobileNav ? 'open' : '')}>
       <div className="side-brand"><div className="side-logo"><img src="/iq-sport-icon.svg" alt="IQ SPORT"/></div><div><b>IQ SPORT</b><small>ISLAM QALA</small></div><button className="close-nav" onClick={() => setMobileNav(false)}><X/></button></div>
       <div className="side-caption">مدیریت سامانه</div>
-      <nav>{sideNav.map(key => { const Icon = icons[key]; return <button key={key} className={section === key ? 'nav-item active' : 'nav-item'} onClick={() => openSection(key)}><Icon size={19}/><span>{labels[key]}</span>{key === 'teams' && <small>{count('teams')}</small>}</button> })}</nav>
+      <nav>{sideNav.map(key => { const Icon = icons[key]; return <button key={key} className={section === key ? 'nav-item active' : 'nav-item'} onClick={() => openSection(key)}><Icon size={19}/><span>{displayLabels[key]}</span>{key === 'teams' && <small>{count('teams')}</small>}</button> })}</nav>
       <div className="side-bottom"><div className="user-mini"><div className="avatar">{(profile?.full_name || 'ک').slice(0,1)}</div><div><b>{profile?.full_name || 'کاربر'}</b><small>{isSuper ? 'مدیر کل سامانه' : 'حساب کاربری'}</small></div></div><button className="side-logout" onClick={() => supabase?.auth.signOut()}><LogOut size={17}/> خروج از حساب</button></div>
     </aside>
     {mobileNav && <button className="nav-scrim" onClick={() => setMobileNav(false)} aria-label="بستن فهرست"/>}
     <section className="main-area">
-      <header className="dash-topbar"><button className="menu-btn" onClick={() => setMobileNav(true)}><Menu/></button><div className="crumb"><span>IQ SPORT</span><b>/</b>{labels[section]}</div><div className="top-actions"><button className="icon-btn" title="تازه‌سازی" onClick={refresh}><RefreshCw size={18}/></button><button className="icon-btn" title="تغییر حالت" onClick={() => setDark(!dark)}>{dark ? <Sun size={18}/> : <Moon size={18}/>}</button><div className="top-avatar">{(profile?.full_name || 'ک').slice(0,1)}</div></div></header>
+      <header className="dash-topbar"><button className="menu-btn" onClick={() => setMobileNav(true)}><Menu/></button><div className="crumb"><span>IQ SPORT</span><b>/</b>{displayLabels[section]}</div><div className="top-date" dir="rtl">{solarToday()}</div><div className="top-actions"><button className="icon-btn" title={tr('تازه‌سازی','Refresh')} onClick={refresh}><RefreshCw size={21}/></button><button className="icon-btn" title={tr('تغییر حالت','Toggle appearance')} onClick={() => setDark(!dark)}>{dark ? <Sun size={21}/> : <Moon size={21}/>}</button><div className="top-avatar">{(profile?.full_name || 'ک').slice(0,1)}</div></div></header>
       <div className="page-content">
         {notice && <div className="toast-note"><Check size={16}/>{notice}<button onClick={() => setNotice('')}><X size={15}/></button></div>}
-        <div className="page-heading"><div><span className="eyebrow">سامانه هوشمند فوتبال اسلام‌قلعه</span><h1>{labels[section]}</h1><p>{sectionSubtitle[section]}</p></div>{section !== 'overview' && allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={18}/> ثبت مورد جدید</button>}</div>
+        <div className="page-heading"><div><span className="eyebrow">سامانه هوشمند فوتبال اسلام‌قلعه</span><h1>{displayLabels[section]}</h1><p>{sectionSubtitle[section]}</p></div>{section !== 'overview' && allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={18}/> ثبت مورد جدید</button>}</div>
 
-        {section === 'settings' ? <div className="settings-grid"><article className="settings-card"><div className="settings-icon"><MessageCircle size={25}/></div><div><h3>ارتباط با سازنده</h3><p>برای پشتیبانی، پیشنهادها و گزارش مشکلات مستقیماً در واتساپ پیام بفرستید.</p><b className="settings-phone" dir="ltr">0791884210</b><a className="whatsapp-link" href="https://wa.me/93791884210" target="_blank" rel="noreferrer">گفت‌وگو در واتساپ <ExternalLink size={16}/></a></div></article><article className="settings-card"><div className="settings-icon"><ShieldCheck size={25}/></div><div><h3>امنیت حساب</h3><p>ورود و ثبت‌نام با ایمیل و رمز عبور انجام می‌شود. شماره تماس در زمان ثبت‌نام اختیاری است.</p></div></article><article className="settings-card theme-settings-card"><div className="settings-icon"><Palette size={25}/></div><div className="theme-settings-content"><h3>رنگ و تم برنامه</h3><p>با انتخاب هر رنگ، ظاهر بخش‌های اصلی برنامه تغییر می‌کند. انتخاب شما ذخیره می‌شود.</p><div className="theme-swatches">{themeChoices.map(item=><button type="button" key={item.id} className={theme===item.id?'theme-swatch active':'theme-swatch'} onClick={()=>setTheme(item.id)} aria-label={'انتخاب تم '+item.label} aria-pressed={theme===item.id}><i style={{background:item.color}}/><span>{item.label}</span>{theme===item.id&&<Check size={14}/>}</button>)}</div></div></article></div> : section === 'overview' ? <>
-          <div className="welcome-banner"><div><span>خوش آمدید، {profile?.full_name || 'ورزش‌دوست'}</span><h2>فوتبال اسلام‌قلعه،<br/><em>یک‌جا و هوشمند</em></h2><p>مسابقات، مجموعه‌ها و رقابت‌های ورزشی را از یک مرکز مدیریت کنید.</p></div><div className="banner-ball"><Volleyball size={96}/></div></div>
-          <div className="stat-grid">
-            <div className="stat-card"><div className="stat-icon gold"><Building2/></div><span>مجموعه‌های ورزشی</span><b>{count('venues')}</b><small>سالن و زمین چمن</small></div>
-            <div className="stat-card"><div className="stat-icon blue"><ShieldCheck/></div><span>تیم‌های ثبت‌شده</span><b>{count('teams')}</b><small>{teams.filter(t=>t.is_approved).length} تیم تأییدشده</small></div>
-            <div className="stat-card"><div className="stat-icon purple"><Users/></div><span>بازیکنان</span><b>{count('players')}</b><small>در تیم‌های ثبت‌شده</small></div>
-            <div className="stat-card"><div className="stat-icon green"><Trophy/></div><span>لیگ‌ها و جام‌ها</span><b>{count('tournaments')}</b><small>رقابت‌های ورزشی</small></div>
+        {section === 'settings' ? <div className="settings-area">
+          {settingsPage === 'menu' ? <div className="settings-grid settings-menu">
+            <button className="settings-card settings-option" onClick={() => openSettingsPage('account')}><div className="settings-icon"><UserCircle size={28}/></div><div><h3>{tr('حساب کاربری','Account')}</h3><p>{tr('مشاهده و مدیریت مشخصات حساب','View and manage your profile')}</p></div><ChevronLeft/></button>
+            <button className="settings-card settings-option" onClick={() => openSettingsPage('themes')}><div className="settings-icon"><Palette size={28}/></div><div><h3>{tr('تم‌ها و رنگ‌بندی','Themes & colors')}</h3><p>{tr('انتخاب از میان هشت رنگ سیستم','Choose from eight system colors')}</p></div><ChevronLeft/></button>
+            <button className="settings-card settings-option" onClick={() => openSettingsPage('icons')}><div className="settings-icon"><LayoutGrid size={28}/></div><div><h3>{tr('مدل آیکون‌ها','Icon styles')}</h3><p>{tr('تغییر ظاهر آیکون‌های سراسر برنامه','Change icons across the app')}</p></div><ChevronLeft/></button>
+            <button className="settings-card settings-option" onClick={() => openSettingsPage('language')}><div className="settings-icon"><Languages size={28}/></div><div><h3>{tr('زبان برنامه','App language')}</h3><p>{tr('فارسی و انگلیسی','Persian and English')}</p></div><ChevronLeft/></button>
+            <button className="settings-card settings-option" onClick={() => openSettingsPage('support')}><div className="settings-icon"><MessageCircle size={28}/></div><div><h3>{tr('ارتباط با سازنده','Contact developer')}</h3><p dir="ltr">0791884210</p></div><ChevronLeft/></button>
+          </div> : <div className="settings-detail panel">
+            <button className="settings-back" onClick={() => setSettingsPage('menu')}><ArrowLeft size={19}/>{tr('بازگشت به تنظیمات','Back to settings')}</button>
+            {settingsPage === 'account' && <><div className="settings-detail-title"><UserCircle/><div><h2>{tr('حساب کاربری','Account')}</h2><p>{tr('مشخصات حساب واردشده','Signed-in account details')}</p></div></div><div className="account-summary"><b>{profile?.full_name || tr('کاربر','User')}</b><span>{user?.email || user?.phone || '—'}</span><span>{isSuper ? tr('مدیر کل سامانه','System administrator') : tr('حساب کاربری','User account')}</span><button className="outline-btn" onClick={() => supabase?.auth.signOut()}><LogOut size={17}/>{tr('خروج از حساب','Sign out')}</button></div></>}
+            {settingsPage === 'themes' && <><div className="settings-detail-title"><Palette/><div><h2>{tr('انتخاب تم رنگی','Choose a color theme')}</h2><p>{tr('هشت رنگ برای ظاهر سراسر برنامه','Eight colors for the entire app')}</p></div></div><div className="theme-choices">{[{id:'emerald',name:'زمردی',color:'#167454'},{id:'blue',name:'آبی',color:'#2876c7'},{id:'violet',name:'بنفش',color:'#7855b5'},{id:'rose',name:'گلبهی',color:'#c65d78'},{id:'orange',name:'نارنجی',color:'#cf762d'},{id:'teal',name:'فیروزه‌ای',color:'#168c91'},{id:'slate',name:'خاکستری',color:'#526477'},{id:'gold',name:'طلایی',color:'#a98232'}].map(t=><button key={t.id} className={'theme-choice '+(theme===t.id?'selected':'')} onClick={()=>setTheme(t.id)}><i style={{background:t.color}}/><span>{english?({emerald:'Emerald',blue:'Blue',violet:'Violet',rose:'Rose',orange:'Orange',teal:'Teal',slate:'Slate',gold:'Gold'} as Record<string,string>)[t.id]:t.name}</span>{theme===t.id&&<Check/>}</button>)}</div></>}
+            {settingsPage === 'icons' && <><div className="settings-detail-title"><LayoutGrid/><div><h2>{tr('مدل آیکون‌ها','Icon style')}</h2><p>{tr('ظاهر یکپارچه آیکون‌های سیستم را انتخاب کنید','Choose a consistent icon appearance')}</p></div></div><div className="icon-choices">{[{id:'rounded',name:'گرد و مدرن',desc:'Rounded'},{id:'sharp',name:'ساده و تیز',desc:'Sharp'},{id:'bold',name:'ضخیم و برجسته',desc:'Bold'}].map(i=><button key={i.id} className={'icon-choice '+(iconStyle===i.id?'selected':'')} onClick={()=>setIconStyle(i.id)}><Monitor/><span>{english?i.desc:i.name}</span>{iconStyle===i.id&&<Check/>}</button>)}</div></>}
+            {settingsPage === 'language' && <><div className="settings-detail-title"><Languages/><div><h2>{tr('زبان برنامه','App language')}</h2><p>{tr('زبان موردنظر را انتخاب کنید','Select your preferred language')}</p></div></div><div className="icon-choices"><button className={'icon-choice '+(language==='fa'?'selected':'')} onClick={()=>setLanguage('fa')}><span>فارسی</span>{language==='fa'&&<Check/>}</button><button className={'icon-choice '+(language==='en'?'selected':'')} onClick={()=>setLanguage('en')}><span>English</span>{language==='en'&&<Check/>}</button></div><p className="language-note">{tr('ترجمه کامل همه بخش‌ها در مرحله بعدی تکمیل می‌شود.','Full translation of all sections will be completed in the next stage.')}</p></>}
+            {settingsPage === 'support' && <><div className="settings-detail-title"><MessageCircle/><div><h2>{tr('ارتباط با سازنده','Contact developer')}</h2><p>{tr('برای پشتیبانی و پیشنهادها پیام بفرستید','Send a message for support or suggestions')}</p></div></div><b className="settings-phone" dir="ltr">0791884210</b><a className="whatsapp-link" href="https://wa.me/93791884210" target="_blank" rel="noreferrer">{tr('گفت‌وگو در واتساپ','Chat on WhatsApp')} <ExternalLink size={18}/></a></>}
+          </div>}
+        </div> : section === 'overview' ? <>
+          <div className="home-image-only">
+            <img src="https://d2ol7oe51mr4n9.cloudfront.net/user_3NJTM0MhMXUNSjuZL3Svjk5xM8e/8274a322-2da3-4022-8500-6d9f38c0e2f7.png" alt="زمین چمن و سالن فوتسال IQ SPORT" loading="eager"/>
           </div>
-          <div className="overview-columns"><div className="panel"><div className="panel-head"><div><h3>مسابقات پیش‌رو</h3><p>برنامه بازی‌های ثبت‌شده</p></div><button className="text-link" onClick={() => openSection('matches')}>همه مسابقات</button></div>
-            {matches.filter(m=>m.status==='scheduled'||m.status==='live').slice(0,5).map(m=><div className="upcoming-row" key={m.id}><div><b>{teamName(m.home_team_id)}</b><small>میزبان</small></div><strong>VS</strong><div><b>{teamName(m.away_team_id)}</b><small>مهمان</small></div><span>{faDate(m.kickoff_at)}</span></div>)}
-            {!matches.length && <div className="empty-state"><Volleyball/><b>هنوز مسابقه‌ای ثبت نشده است</b><span>با ثبت مسابقه، برنامه بازی‌ها اینجا نمایش داده می‌شود.</span></div>}
-          </div><div className="panel"><div className="panel-head"><div><h3>لیگ‌ها و جام‌ها</h3><p>رقابت‌های فعال و منتشرشده</p></div><button className="text-link" onClick={() => openSection('tournaments')}>مشاهده همه</button></div>
-            {tournaments.slice(0,5).map(t=><div className="simple-row" key={t.id}><div className="record-logo trophy"><Trophy/></div><div><b>{t.name}</b><small>{venueName(t.venue_id)}</small></div><span className="pill">{statusLabel[t.status] || t.status}</span></div>)}
-            {!tournaments.length && <div className="empty-state"><Trophy/><b>تورنمنتی موجود نیست</b><span>لیگ یا جام جدید ایجاد کنید.</span></div>}
-          </div></div>
-          <div className="quick-links">{(['venues','teams','matches','tournaments'] as Section[]).map(key=>{const Icon=icons[key];return <button key={key} onClick={()=>openSection(key)}><Icon/><span>{labels[key]}</span><ArrowLeft size={16}/></button>})}</div>
+          <section className="home-fixtures panel">
+            <div className="home-section-heading"><div><span className="eyebrow">برنامه روزانه IQ SPORT</span><h2>بازی‌های دیروز، امروز و فردا</h2></div><CalendarDays size={23}/></div>
+            <div className="home-day-tabs" role="tablist" aria-label="روز مسابقات">
+              {([{id:'yesterday',label:'دیروز',offset:-1},{id:'today',label:'امروز',offset:0},{id:'tomorrow',label:'فردا',offset:1}] as const).map(day=>{const d=new Date();d.setDate(d.getDate()+day.offset);return <button key={day.id} role="tab" aria-selected={homeMatchDay===day.id} className={homeMatchDay===day.id?'active':''} onClick={()=>setHomeMatchDay(day.id)}><b>{day.label}</b><small>{solarToday(d)}</small></button>})}
+            </div>
+            {homeDayMatches.length ? <div className="home-fixture-list">{homeDayMatches.map(match=>{const h=teams.find(t=>t.id===match.home_team_id),a=teams.find(t=>t.id===match.away_team_id);const start=new Date(match.kickoff_at);const end=new Date(start.getTime()+3600000);return <button className="home-fixture-card" key={match.id} onClick={()=>setMatchDetail(match)}><div className="home-fixture-team"><span className="home-team-badge">{h?.logo_url?<img src={h.logo_url}/>:<ShieldCheck/>}</span><b>{h?.name||'تیم میزبان'}</b></div><div className="home-fixture-center"><strong>{match.status==='completed'||match.status==='live'?String(match.home_score??0)+' : '+String(match.away_score??0):'VS'}</strong><small>{start.toLocaleTimeString('fa-AF',{hour:'numeric',minute:'2-digit'})} تا {end.toLocaleTimeString('fa-AF',{hour:'numeric',minute:'2-digit'})}</small><span className="pill">{statusLabel[match.status]||match.status}</span></div><div className="home-fixture-team"><span className="home-team-badge">{a?.logo_url?<img src={a.logo_url}/>:<ShieldCheck/>}</span><b>{a?.name||'تیم مهمان'}</b></div><div className="home-fixture-venue"><MapPin size={14}/>{match.court_name||venueName(match.venue_id)}</div></button>})}</div> : <div className="home-fixture-empty"><CalendarDays size={28}/><b>برای {homeMatchDay==='yesterday'?'دیروز':homeMatchDay==='today'?'امروز':'فردا'} مسابقه‌ای ثبت نشده است.</b><span>بازی‌های ثبت‌شده توسط همه چمن‌ها و سالن‌ها در این قسمت نمایش داده می‌شوند.</span></div>}
+          </section>
+          <section className="home-shortcuts"><div className="home-section-heading"><div><span className="eyebrow">دسترسی سریع</span><h2>بخش‌های اصلی برنامه</h2></div><LayoutGrid size={23}/></div><div className="home-shortcut-grid">{([{key:'venues',label:'چمن‌ها و سالن‌ها',Icon:Building2},{key:'matches',label:'مسابقات',Icon:Volleyball},{key:'teams',label:'تیم‌ها',Icon:ShieldCheck},{key:'tournaments',label:'لیگ‌ها و جام‌ها',Icon:Trophy},{key:'players',label:'بازیکنان',Icon:Users},{key:'bookings',label:'رزرو زمین',Icon:CalendarCheck},{key:'gallery',label:'گالری تصاویر',Icon:Camera},{key:'settings',label:'تنظیمات',Icon:Settings}] as const).map(item=><button key={item.key} onClick={()=>openSection(item.key)}><span><item.Icon size={29}/></span><b>{item.label}</b><ChevronLeft size={17}/></button>)}</div></section>
         </> : <>
           <div className="toolbar"><div className="search-box"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جستجو در این بخش..."/></div><span className="result-count">{currentRows.length} مورد</span></div>
           {section === 'tournaments' && tournaments.some(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)) && <div className="standings-grid">{tournaments.filter(t => (data.tournament_teams || []).some((entry: Row) => entry.tournament_id === t.id)).map(t => <div className="panel standings-panel" key={t.id}><div className="panel-head"><div><h3>جدول امتیازات · {t.name}</h3><p>بر پایه نتایج مسابقات پایان‌یافته</p></div><Medal size={19}/></div><div className="table-scroll"><table className="standings-table"><thead><tr><th>تیم</th><th>ب</th><th>و</th><th>م</th><th>ش</th><th>تفاضل</th><th>امتیاز</th></tr></thead><tbody>{getStandings(t.id).map((row, index) => <tr key={row.id}><td><b>{index + 1}. {row.name}</b><small>{row.group !== '—' ? 'گروه ' + row.group : ''}</small></td><td>{row.played}</td><td>{row.won}</td><td>{row.drawn}</td><td>{row.lost}</td><td>{row.difference}</td><td className="points">{row.points}</td></tr>)}</tbody></table></div></div>)}</div>}
-          {section === 'tournaments' && tournaments.length > 0 && <div className="tournament-tools panel"><div><b>ثبت تیم‌ها و قرعه‌کشی</b><p>ابتدا تیم‌های شرکت‌کننده را انتخاب کنید؛ سپس قرعه‌کشی و برنامه بازی‌ها را بسازید.</p></div><div className="team-picker">{teams.filter(t=>t.is_approved || canManageVenue(t.venue_id)).map(t=><label key={t.id}><input type="checkbox" checked={selectedTeams.includes(t.id)} onChange={e=>setSelectedTeams(old=>e.target.checked?[...old,t.id]:old.filter(id=>id!==t.id))}/>{t.name}</label>)}</div>{tournaments.map(t=><div className="draw-actions" key={t.id}><b>{t.name}</b><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>registerTournamentTeams(t)}><Users size={16}/> ثبت تیم‌های انتخاب‌شده</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,false)}><Shuffle size={16}/> قرعه‌کشی خودکار</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,true)}><ListOrdered size={16}/> قرعه‌کشی دستی</button></div>)}</div>}
-          {loading ? <div className="loading-state"><RefreshCw className="spin"/> در حال دریافت اطلاعات...</div> : currentRows.length ? <div className="records-list">{currentRows.map(row=><article className="record-card" key={row.id}><div className="record-content">{renderRecord(row)}</div><div className="record-actions">{(section === 'bookings' ? row.booked_by === user?.id || canManageVenue(row.venue_id) : section === 'teams' && !row.is_approved ? row.created_by === user?.id || canManageVenue(row.venue_id) : section === 'gallery' ? canManageVenue(row.venue_id) : section === 'players' ? canManageVenue(teams.find(t=>t.id===row.team_id)?.venue_id) : section === 'venues' ? canAdminVenue(row.id) : section === 'members' ? canAdminVenue(row.venue_id) : canManageVenue(row.venue_id)) && <><button title="ویرایش" onClick={()=>openEdit(row)}><Pencil size={16}/></button><button title="حذف" onClick={()=>removeRecord(row)}><Trash2 size={16}/></button></>}</div></article>)}</div> : <div className="empty-state large-empty"><div className="empty-icon">{(() => {const Icon=icons[section];return <Icon/>})()}</div><b>هنوز اطلاعاتی ثبت نشده است</b><span>با افزودن مورد جدید، اطلاعات این بخش در سامانه نمایش داده می‌شود.</span>{allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={17}/> ثبت اولین مورد</button>}</div>}
+          {section === 'tournaments' && tournaments.length > 0 && <div className="tournament-tools panel"><div><b>ثبت تیم‌ها و قرعه‌کشی</b><p>ابتدا تیم‌های شرکت‌کننده را انتخاب کنید؛ سپس قرعه‌کشی و برنامه بازی‌ها را بسازید.</p></div><div className="team-picker">{teams.filter(t=>t.is_approved || t.created_by===user?.id || canManageSharedTeams).map(t=><label key={t.id}><input type="checkbox" checked={selectedTeams.includes(t.id)} onChange={e=>setSelectedTeams(old=>e.target.checked?[...old,t.id]:old.filter(id=>id!==t.id))}/>{t.name}</label>)}</div>{tournaments.map(t=><div className="draw-actions" key={t.id}><b>{t.name}</b><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>registerTournamentTeams(t)}><Users size={16}/> ثبت تیم‌های انتخاب‌شده</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,false)}><Shuffle size={16}/> قرعه‌کشی خودکار</button><button className="outline-btn" disabled={drawBusy===t.id} onClick={()=>makeDraw(t,true)}><ListOrdered size={16}/> قرعه‌کشی دستی</button></div>)}</div>}
+          {loading ? <div className="loading-state"><RefreshCw className="spin"/> در حال دریافت اطلاعات...</div> : currentRows.length ? <div className="records-list">{currentRows.map(row=><article className={"record-card " + (section === "players" ? "player-record-card" : "") + (section === "news" ? " news-record-card" : "") + (section === "matches" ? " match-record-card" : "")} key={row.id} onClick={section === "players" ? () => void openPlayerProfile(row) : section === "news" ? () => setNewsDetail(row) : section === "matches" ? () => setMatchDetail(row) : undefined}><div className="record-content">{renderRecord(row)}</div><div className="record-actions">{section === 'venues' && canManageVenue(row.id) && <button title="ثبت و اشتراک‌گذاری بازی" aria-label="ثبت و اشتراک‌گذاری بازی" onClick={e=>{e.stopPropagation();openVenueMatch(row)}}><Trophy size={17}/><Plus size={13}/></button>}{section === 'players' && canManageSharedTeams && <button title="انتقال بازیکن" onClick={e=>{e.stopPropagation();openTransfer(row)}}><ArrowLeft size={16}/></button>}{(section === 'bookings' ? row.booked_by === user?.id || canManageVenue(row.venue_id) : section === 'teams' ? (row.created_by === user?.id && !row.is_approved) || canAdminSharedTeams : section === 'gallery' ? canManageVenue(row.venue_id) : section === 'players' ? (teams.find(t=>t.id===row.team_id)?.created_by===user?.id || canManageSharedTeams) : section === 'venues' ? canAdminVenue(row.id)  : section === 'members' ? canAdminVenue(row.venue_id) : section === 'news' ? isSuper : canManageVenue(row.venue_id)) && <><button title="ویرایش" onClick={e=>{e.stopPropagation();openEdit(row)}}><Pencil size={16}/></button><button title="حذف خبر" onClick={e=>{e.stopPropagation();void removeRecord(row)}}><Trash2 size={16}/></button></>}</div></article>)}</div> : <div className="empty-state large-empty"><div className="empty-icon">{(() => {const Icon=icons[section];return <Icon/>})()}</div><b>هنوز اطلاعاتی ثبت نشده است</b><span>با افزودن مورد جدید، اطلاعات این بخش در سامانه نمایش داده می‌شود.</span>{allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={17}/> ثبت اولین مورد</button>}</div>}
         </>}
       </div>
     </section>
 
+    {matchDetail && <div className="modal-backdrop player-profile-backdrop" onClick={e=>{if(e.target===e.currentTarget)setMatchDetail(null)}}><article className="edit-modal match-detail-modal"><div className="modal-head"><div><span className="eyebrow">مسابقه IQ SPORT</span><h2>جزئیات مسابقه</h2></div><button type="button" className="icon-btn" onClick={()=>setMatchDetail(null)}><X/></button></div><div className="match-detail-scoreboard">{[teams.find(t=>t.id===matchDetail.home_team_id),teams.find(t=>t.id===matchDetail.away_team_id)].map((team,i:number)=><div className="match-detail-team" key={i}><div className="match-detail-logo">{team?.logo_url?<img src={team.logo_url}/>:<ShieldCheck/>}</div><b>{team?.name||'تیم'}</b></div>)}<strong>{matchDetail.status==='completed'||matchDetail.status==='live'?(String(matchDetail.home_score??0)+' : '+String(matchDetail.away_score??0)):'VS'}</strong></div><div className="match-detail-meta"><span><CalendarDays/> {faDate(matchDetail.kickoff_at,language)}</span><span><Clock/> {matchDetail.kickoff_at?new Date(matchDetail.kickoff_at).toLocaleTimeString('fa-AF',{hour:'2-digit',minute:'2-digit'}):'ساعت تعیین نشده'}</span><span><MapPin/> {matchDetail.court_name||venueName(matchDetail.venue_id)}</span><span className="pill">{statusLabel[matchDetail.status]||matchDetail.status}</span></div>{matchDetail.status==='completed' && <><h3>گل‌زنان مسابقه</h3>{(matchDetail.match_events||[]).filter((ev:Row)=>ev.type==='goal').map((ev:Row,i:number)=><p key={i}>{ev.player_name} · {teamName(ev.team_id)} · {ev.minute?('دقیقه '+ev.minute):''} {ev.count>1?('('+ev.count+' گل)'):''}</p>)}<h3>کارت‌های بازیکنان</h3>{(matchDetail.match_events||[]).filter((ev:Row)=>ev.type==='card').map((ev:Row,i:number)=><p key={i}>{ev.card==='red'?'کارت قرمز':'کارت زرد'} · {ev.player_name} · {teamName(ev.team_id)}</p>)}{matchDetail.best_player_id&&<div className="best-player-view"><h3>بهترین بازیکن مسابقه</h3>{matchDetail.best_player_photo_url&&<img src={matchDetail.best_player_photo_url}/>}<b>{(data.players||[]).find((p:Row)=>p.id===matchDetail.best_player_id)?.full_name||'بازیکن منتخب'}</b></div>}</>}{matchDetail.status!=='completed'&&<p>این مسابقه هنوز پایان نیافته است؛ زمان و محل برگزاری را در بالا ببینید.</p>}{canManageVenue(matchDetail.venue_id)&&<div className="modal-actions"><button className="primary-btn" onClick={()=>openResultEditor(matchDetail)}><Pencil size={16}/> ثبت / ویرایش نتیجه مسابقه</button><button className="outline-btn danger-btn" onClick={()=>void deleteMatch(matchDetail)}><Trash2 size={16}/> حذف مسابقه</button></div>}<div className="modal-actions"><button className="outline-btn" onClick={()=>setMatchDetail(null)}>بازگشت به مسابقات</button></div></article></div>}
+    {resultModal && resultMatch && <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget&&!resultBusy)setResultModal(false)}}><form className="edit-modal" onSubmit={saveMatchResult}>
+      <div className="modal-head"><div><span className="eyebrow">گزارش مسابقه</span><h2>ثبت نتیجه و رویدادها</h2><p>{matchTitle(resultMatch, teams)}</p></div><button type="button" className="icon-btn" onClick={()=>setResultModal(false)}><X/></button></div>
+      <div className="form-grid"><label>گل {teams.find(t=>t.id===resultMatch.home_team_id)?.name || 'تیم اول'}<input type="number" min="0" step="1" required value={resultForm.home_score} onChange={e=>setResultForm(old=>({...old,home_score:e.target.value}))}/></label><label>گل {teams.find(t=>t.id===resultMatch.away_team_id)?.name || 'تیم دوم'}<input type="number" min="0" step="1" required value={resultForm.away_score} onChange={e=>setResultForm(old=>({...old,away_score:e.target.value}))}/></label>
+      <label className="wide">رویداد / جام مجموعه (اختیاری)<select value={resultForm.tournament_id} onChange={e=>setResultForm(old=>({...old,tournament_id:e.target.value}))}><option value="">بدون رویداد</option>{tournaments.filter(t=>t.venue_id===resultMatch.venue_id).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+      <label className="wide">بهترین بازیکن<select value={resultForm.best_player_id} onChange={e=>setResultForm(old=>({...old,best_player_id:e.target.value}))}><option value="">انتخاب بازیکن</option>{(data.players||[]).filter((p:Row)=>[resultMatch.home_team_id,resultMatch.away_team_id].includes(p.team_id)).map((p:Row)=><option key={p.id} value={p.id}>{p.full_name} · {teamName(p.team_id)}</option>)}</select></label>
+      <div className="wide match-event-editor"><h3>گل‌زنان و کارت‌ها</h3>{(resultForm.match_events||[]).map((ev:Row,i:number)=><div className="match-event-row" key={i}><span>{ev.type==='goal'?'گل':'کارت'} · {ev.player_name} · {teamName(ev.team_id)} {ev.type==='goal'?'· '+(ev.count||1)+' گل':('· '+(ev.card==='red'?'قرمز':'زرد'))}</span><button type="button" onClick={()=>setResultForm(old=>({...old,match_events:old.match_events.filter((_:Row,j:number)=>j!==i)}))}><Trash2 size={15}/></button></div>)}
+      <div className="form-grid"><label>نوع رویداد<select id="result-event-type"><option value="goal">گل</option><option value="card">کارت</option></select></label><label>بازیکن<select id="result-event-player"><option value="">انتخاب بازیکن</option>{(data.players||[]).filter((p:Row)=>[resultMatch.home_team_id,resultMatch.away_team_id].includes(p.team_id)).map((p:Row)=><option key={p.id} value={p.id}>{p.full_name} · {teamName(p.team_id)}</option>)}</select></label><label>دقیقه (اختیاری)<input id="result-event-minute" type="number" min="0" max="150"/></label><label>تعداد گل<input id="result-event-count" type="number" min="1" max="10" defaultValue="1"/></label><label>نوع کارت<select id="result-event-card"><option value="yellow">زرد</option><option value="red">قرمز</option></select></label></div>
+      <button type="button" className="outline-btn" onClick={()=>{const type=(document.getElementById('result-event-type') as HTMLSelectElement).value;const playerId=(document.getElementById('result-event-player') as HTMLSelectElement).value;const player=(data.players||[]).find((p:Row)=>p.id===playerId);if(!player){setFormError('بازیکن را انتخاب کنید.');return}const minute=(document.getElementById('result-event-minute') as HTMLInputElement).value;const count=Number((document.getElementById('result-event-count') as HTMLInputElement).value||1);const card=(document.getElementById('result-event-card') as HTMLSelectElement).value;setResultForm(old=>({...old,match_events:[...(old.match_events||[]),{type,player_id:player.id,player_name:player.full_name,team_id:player.team_id,minute:minute?Number(minute):null,count:type==='goal'?count:1,card:type==='card'?card:null}]}));setFormError('')}}><Plus size={15}/> افزودن رویداد</button></div>
+      <label className="wide upload-field"><span>عکس بهترین بازیکن (اختیاری)</span><div><ImagePlus/><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setResultPhoto(e.target.files?.[0]||null)}/></div>{resultPhoto&&<small>{resultPhoto.name}</small>}</label></div>
+      {formError&&<div className="message">{formError}</div>}<div className="form-hint">با ذخیره نتیجه، وضعیت مسابقه به‌صورت خودکار «پایان‌یافته» می‌شود.</div>
+      <div className="modal-actions"><button type="button" className="outline-btn" disabled={resultBusy} onClick={()=>setResultModal(false)}>انصراف</button><button className="primary-btn" disabled={resultBusy}>{resultBusy?'در حال ثبت...':'ثبت نتیجه و پایان مسابقه'}<Check size={17}/></button></div>
+    </form></div>}
+    {newsDetail && <div className="modal-backdrop player-profile-backdrop" onClick={e=>{if(e.target===e.currentTarget)setNewsDetail(null)}}><article className="edit-modal news-detail-modal">
+      <div className="modal-head"><div><span className="eyebrow">خبر ورزشی IQ SPORT</span><h2>{newsDetail.title}</h2></div><button type="button" className="icon-btn" onClick={()=>setNewsDetail(null)}><X/></button></div>
+      {newsDetail.image_url && <img className="news-detail-image" src={newsDetail.image_url} alt={newsDetail.title}/>}
+      <div className="news-detail-meta">{newsDetail.category === 'player_transfer' ? 'نقل‌وانتقال بازیکن' : 'خبر ورزشی'} · {faDate(newsDetail.created_at, language)}</div>
+      <div className="news-detail-body">{newsDetail.body || newsDetail.title}</div>
+      <div className="modal-actions"><button type="button" className="outline-btn" onClick={()=>setNewsDetail(null)}>بازگشت به اخبار</button></div>
+    </article></div>}
+    {playerProfile && <div className="modal-backdrop player-profile-backdrop" onClick={e=>{if(e.target===e.currentTarget)setPlayerProfile(null)}}><section className="edit-modal player-profile-modal">
+      <div className="modal-head"><div><span className="eyebrow">پرونده اختصاصی بازیکن</span><h2>مشخصات بازیکن</h2></div><button type="button" className="icon-btn" onClick={()=>setPlayerProfile(null)}><X/></button></div>
+      <div className="player-profile-hero">
+        <div className="player-profile-photo">{playerProfile.photo_url ? <img src={playerProfile.photo_url} alt={playerProfile.full_name}/> : <UserRound size={34}/>}</div>
+        <div><h3>{playerProfile.full_name}</h3><span className="player-code-badge">{playerProfile.player_code || 'کد اختصاصی ثبت نشده'}</span><span>{teamName(playerProfile.team_id)} · {playerProfile.position || 'بازیکن'}</span></div>
+      </div>
+      <div className="player-profile-stats">
+        <div><small>شماره پیراهن</small><b>#{playerProfile.shirt_number ?? '—'}</b></div>
+        <div><small>تاریخ تولد</small><b>{playerProfile.date_of_birth ? faDate(playerProfile.date_of_birth, language) : 'ثبت نشده'}</b></div>
+        <div><small>عضویت در سامانه</small><b>{faDate(playerProfile.created_at, language)}</b></div>
+      </div>
+      <div className="player-history-section"><div className="player-history-heading"><History size={18}/><h3>تاریخچه تیم‌ها و نقل‌وانتقالات</h3></div>
+        {playerHistoryBusy ? <div className="loading-state"><RefreshCw className="spin"/> در حال دریافت سوابق...</div> : <div className="player-history-timeline">
+          <div className="player-history-item"><span className="player-history-dot"/><div><b>{teams.find(t=>t.id===playerHistory[0]?.from_team_id)?.name || teamName(playerProfile.team_id)}</b><small>{playerHistory.length ? 'تیم قبلی / شروع سوابق ثبت‌شده' : 'تیم فعلی یا نخستین تیم ثبت‌شده'}</small><time>{faDate(playerProfile.created_at, language)}</time></div></div>
+          {playerHistory.map(h=><div className="player-history-item" key={h.id}><span className="player-history-dot"/><div><b>{teams.find(t=>t.id===h.to_team_id)?.name || 'تیم ثبت‌شده'}</b><small>پیوستن به تیم · {teams.find(t=>t.id===h.from_team_id)?.name || 'تیم قبلی'}</small><time>{faDate(h.transferred_at, language)}</time></div></div>)}
+          {!playerHistory.length && <p className="player-history-empty">هنوز انتقالی برای این بازیکن ثبت نشده است. تاریخ عضویت اولیه از زمان ثبت بازیکن نمایش داده شده است.</p>}
+        </div>}
+      </div>
+      <div className="modal-actions"><button className="primary-btn" onClick={()=>setPlayerProfile(null)}>بستن پرونده</button></div>
+    </section></div>}
+    {transferPlayer && <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget && !transferBusy)setTransferPlayer(null)}}><form className="edit-modal" onSubmit={submitTransfer}>
+      <div className="modal-head"><div><span className="eyebrow">مدیریت بازیکنان</span><h2>انتقال بازیکن</h2></div><button type="button" className="icon-btn" onClick={()=>setTransferPlayer(null)}><X/></button></div>
+      <div className="form-grid">
+        <div className="wide record-main"><div className="record-logo">{transferPlayer.photo_url ? <img src={transferPlayer.photo_url}/> : <UserRound/>}</div><div><b>{transferPlayer.full_name}</b><span>{transferPlayer.player_code || 'بدون کد'} · تیم فعلی: {teamName(transferPlayer.team_id)}</span></div></div>
+        <label className="wide">تیم مقصد<select required value={transferToTeam} onChange={e=>{const id=e.target.value;setTransferToTeam(id);const to=teams.find(t=>t.id===id);const from=teams.find(t=>t.id===transferPlayer.team_id);if(to&&from){setTransferTitle(`${transferPlayer.full_name} از تیم ${from.name} به ${to.name} پیوست.`);setTransferBody(`در تازه‌ترین نقل‌وانتقالات فوتبال اسلام‌قلعه، ${transferPlayer.full_name} پس از حضور در تیم ${from.name} به تیم ${to.name} پیوست. برای این بازیکن در تیم جدید آرزوی موفقیت داریم.`)}}}><option value="">انتخاب تیم مقصد</option>{teams.filter(t=>t.id!==transferPlayer.team_id && t.is_active!==false && (t.is_approved || canManageSharedTeams)).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+        <label className="wide upload-field"><span>عکس خبر (اختیاری؛ در صورت انتخاب‌نکردن، عکس بازیکن استفاده می‌شود)</span><div><ImagePlus/><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setTransferImage(e.target.files?.[0] || null)}/></div>{transferImage && <small>{transferImage.name}</small>}</label>
+        <label className="wide"><span><input type="checkbox" checked={transferPublish} onChange={e=>setTransferPublish(e.target.checked)}/> انتشار خبر در بخش اخبار</span></label>
+        {transferPublish && <><label className="wide">عنوان خبر<input value={transferTitle} onChange={e=>setTransferTitle(e.target.value)} placeholder="عنوان خبر"/></label><label className="wide">متن خبر<textarea value={transferBody} onChange={e=>setTransferBody(e.target.value)} rows={4}/></label></>}
+      </div>
+      {formError && <div className="message">{formError}</div>}
+      <div className="modal-actions"><button type="button" className="outline-btn" disabled={transferBusy} onClick={()=>setTransferPlayer(null)}>انصراف</button><button className="primary-btn" disabled={transferBusy || !transferToTeam}>{transferBusy?'در حال انتقال...':'تأیید انتقال'}<Check size={17}/></button></div>
+    </form></div>}
     {modal && <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)setModal(false)}}><form className="edit-modal" onSubmit={saveForm}>
       <div className="modal-head"><div><span className="eyebrow">مدیریت اطلاعات</span><h2>{editing ? 'ویرایش' : 'ثبت'} {labels[section]}</h2></div><button type="button" className="icon-btn" onClick={()=>setModal(false)}><X/></button></div>
-      <div className="form-grid">{fields.map(field=><label key={field.key} className={field.wide?'wide':''}>{field.label}{field.type==='textarea' ? <textarea value={form[field.key] ?? ''} onChange={e=>setField(field.key,e.target.value)} placeholder={field.placeholder || ''}/> : field.type==='select' ? <select required={field.required} value={form[field.key] ?? ''} onChange={e=>setField(field.key,e.target.value)}><option value="">انتخاب کنید</option>{field.options?.map(o=><option value={o.value} key={o.value}>{o.label}</option>)}</select> : <input required={field.required} type={field.type || 'text'} value={form[field.key] ?? ''} onChange={e=>setField(field.key,e.target.value)} placeholder={field.placeholder || ''}/>}</label>)}
+      <div className="form-grid">{fields.map(field=><label key={field.key} className={field.wide?'wide':''}>{field.label}{field.type==='textarea' ? <textarea value={form[field.key] ?? ''} onChange={e=>setField(field.key,e.target.value)} placeholder={field.placeholder || ''}/> : field.type==='select' ? <select required={field.required} value={form[field.key] ?? ''} onChange={e=>setField(field.key,e.target.value)}><option value="">{field.placeholder || 'انتخاب کنید'}</option>{field.options?.map(o=><option value={o.value} key={o.value}>{o.label}</option>)}</select> : field.type==='match-time' ? <select required value={form[field.key] ?? '19:00'} onChange={e=>setField(field.key,e.target.value)}>{matchTimeSlots.map(slot=><option key={slot.value} value={slot.value}>{slot.label}</option>)}</select> : <input required={field.required} type={field.type || 'text'} value={form[field.key] ?? ''} onChange={e=>setField(field.key,e.target.value)} placeholder={field.placeholder || ''}/>}</label>)}
         {['venues','teams','players','gallery','tournaments'].includes(section) && <label className="wide upload-field"><span>تصویر / لوگو</span><div><ImagePlus/><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setUploadFile(e.target.files?.[0] || null)}/></div>{uploadFile && <small>{uploadFile.name}</small>}</label>}
       </div>
-      {section==='teams' && !editing && <p className="form-hint">تیم‌های ثبت‌شده توسط کاربران عادی تا زمان تأیید مدیر مجموعه منتشر نمی‌شوند.</p>}
+      {section === 'matches' && <div className="form-hint wide">با انتخاب ساعت شروع، زمان بازی به‌صورت خودکار یک ساعت در نظر گرفته می‌شود. فقط تیم‌های تأییدشده در فهرست نمایش داده می‌شوند.</div>}
+      {section === 'venues' && (form.latitude || form.longitude) && <div className="form-hint"><a className="text-link" href={venueMapUrl(form)} target="_blank" rel="noopener noreferrer">باز کردن این مختصات در گوگل‌مپ</a><small>پس از ذخیره، موقعیت مجموعه نیز به‌صورت خودکار به نقشه وصل می‌شود.</small></div>}
+      {section==='teams' && !editing && <p className="form-hint">تیم یک‌بار در سامانه ثبت می‌شود و پس از تأیید مدیر، تمام مجموعه‌ها می‌توانند از آن استفاده کنند.</p>}
       {formError && <div className="message">{formError}</div>}
       <div className="modal-actions"><button type="button" className="outline-btn" onClick={()=>setModal(false)}>انصراف</button><button className="primary-btn" disabled={busy}>{busy?'در حال ذخیره...':'ذخیره اطلاعات'}<Check size={17}/></button></div>
     </form></div>}
-  </main>
+  </Localized></main>
 }
