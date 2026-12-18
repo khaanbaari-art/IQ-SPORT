@@ -1,22 +1,17 @@
+# Release build requested for the latest IQ SPORT app changes
 name: IQ SPORT Android APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+    branches: [main, feature/iq-sport-design-settings-i18n]
     paths:
       - 'src/**'
       - 'index.html'
       - 'package.json'
+      - 'package-lock.json'
       - 'capacitor.config.ts'
-      - '.github/workflows/android-apk.yml'
-    paths:
-      - 'src/**'
-      - 'index.html'
-      - 'package.json'
-      - 'capacitor.config.ts'
+      - 'public/iq-sport-icon.png'
       - '.github/workflows/android-apk.yml'
 
 jobs:
@@ -46,6 +41,8 @@ jobs:
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Install dependencies
         run: npm install
+      - name: Download official app icon
+        run: curl -L --fail --silent --show-error "https://d2ol7oe51mr4n9.cloudfront.net/user_3NJTM0MhMXUNSjuZL3Svjk5xM8e/d9fdc708-5583-420c-8c67-9526cebfbf12.png" -o public/iq-sport-icon.png
       - name: Build web app
         run: npm run build
       - name: Generate native Android project
@@ -54,21 +51,35 @@ jobs:
           npx cap add android
           npx cap sync android
           sudo apt-get update
-          sudo apt-get install -y librsvg2-bin
-          mkdir -p /tmp/iq-icon
-          rsvg-convert --width 512 --height 512 public/iq-sport-icon.svg -o /tmp/iq-icon/icon.png
+          sudo apt-get install -y imagemagick
+          identify public/iq-sport-icon.png
           for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
             case "$density" in mdpi) size=48;; hdpi) size=72;; xhdpi) size=96;; xxhdpi) size=144;; xxxhdpi) size=192;; esac
             mkdir -p "android/app/src/main/res/mipmap-$density"
-            rsvg-convert --width ${size} --height ${size} public/iq-sport-icon.svg -o "android/app/src/main/res/mipmap-$density/ic_launcher.png"
+            magick public/iq-sport-icon.png -filter Lanczos -resize ${size}x${size}! "android/app/src/main/res/mipmap-$density/ic_launcher.png"
             cp "android/app/src/main/res/mipmap-$density/ic_launcher.png" "android/app/src/main/res/mipmap-$density/ic_launcher_round.png"
             cp "android/app/src/main/res/mipmap-$density/ic_launcher.png" "android/app/src/main/res/mipmap-$density/ic_launcher_foreground.png"
           done
+      - name: Configure reliable Maven Central mirror
+        working-directory: android
+        run: |
+          cat > /tmp/maven-mirror.init.gradle <<'EOF'
+          allprojects {
+            repositories {
+              maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+            }
+          }
+          settingsEvaluated { settings ->
+            settings.pluginManagement.repositories {
+              maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+            }
+          }
+          EOF
       - name: Build debug APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew --init-script /tmp/maven-mirror.init.gradle --no-daemon --max-workers=2 assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
