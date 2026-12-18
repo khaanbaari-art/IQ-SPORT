@@ -474,7 +474,7 @@ export default function App() {
         }
       }
       if (section === 'players') payload.is_active = true
-      if (section === 'matches' && payload.home_team_id === payload.away_team_id) throw new Error('تیم میزبان و مهمان باید متفاوت باشند.')
+      if (section === 'matches' && !lockedTournamentMatch && payload.home_team_id === payload.away_team_id) throw new Error('تیم میزبان و مهمان باید متفاوت باشند.')
       if (section === 'bookings') {
         if (new Date(payload.ends_at).getTime() <= new Date(payload.starts_at).getTime()) throw new Error('زمان پایان باید بعد از زمان شروع باشد.')
         let overlap = supabase.from('venue_bookings').select('id').eq('venue_id', payload.venue_id).eq('court_name', payload.court_name).in('status', ['pending', 'confirmed']).lt('starts_at', payload.ends_at).gt('ends_at', payload.starts_at)
