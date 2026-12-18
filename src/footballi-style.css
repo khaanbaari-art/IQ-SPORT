@@ -1,0 +1,80 @@
+/* IQ SPORT visual refresh — isolated design layer; application logic remains unchanged. */
+:root{color-scheme:light}
+.dashboard{--bg:#f4f6f8;--surface:#fff;--surface2:#f7f9fb;--text:#182a35;--muted:#788894;--line:#e6ebef;--green:#123e32;--gold:#c3a05d;background:var(--bg)}
+.dashboard.dark{--bg:#101a20;--surface:#17242c;--surface2:#1d2d36;--text:#edf3f6;--muted:#9babb5;--line:#2a3a43;--green:#75b99a;--gold:#d9bd7b}
+.sidebar{box-shadow:0 0 28px #142b3510;padding:25px 16px}
+.side-brand{padding-bottom:26px}
+.side-logo{width:52px;height:52px;border-radius:16px}
+.sidebar nav{gap:7px}
+.nav-item{min-height:46px;border-radius:13px;padding:11px 14px;font-size:13px;transition:background .18s ease,color .18s ease,transform .18s ease}
+.nav-item:hover{background:var(--surface2);color:var(--text);transform:translateX(-2px)}
+.nav-item.active{background:linear-gradient(100deg,#e8f2ed,#f1f6f3);color:#164638;box-shadow:inset -3px 0 #2c795a}
+.dark .nav-item.active{background:#263d35;color:#d5eee2;box-shadow:inset -3px 0 #75b99a}
+.dash-topbar{height:76px;box-shadow:0 4px 18px #122c3807}
+.icon-btn,.menu-btn{width:41px;height:41px;border-radius:13px;transition:.18s ease}
+.icon-btn:hover,.menu-btn:hover{border-color:#c7d8d0;color:var(--green);background:var(--surface2)}
+.page-content{max-width:1380px;padding-top:34px}
+.page-heading{margin-bottom:28px}
+.page-heading h1{font-size:29px;letter-spacing:-.4px}
+.page-heading p{font-size:12px;line-height:1.9}
+.eyebrow{letter-spacing:.1px}
+.welcome-banner{min-height:210px;border-radius:24px;padding:34px 38px;background:radial-gradient(circle at 15% 15%,#2c7457 0,#174b39 36%,#0d3028 100%);box-shadow:0 16px 34px #0e3a2b20}
+.welcome-banner:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff09 100%);pointer-events:none}
+.welcome-banner h2{font-size:32px;line-height:1.55}
+.banner-ball{width:172px;height:172px;border-color:#ffffff30;background:#ffffff08}
+.stat-grid{gap:16px;margin:22px 0}
+.stat-card{border-radius:19px;padding:20px;border-color:var(--line);box-shadow:0 5px 18px #102a3706;transition:transform .2s ease,box-shadow .2s ease}
+.stat-card:hover{transform:translateY(-3px);box-shadow:0 12px 26px #102a3710}
+.stat-icon{border-radius:14px}
+.overview-columns{gap:18px}
+.panel{border-radius:19px;padding:21px;box-shadow:0 5px 18px #102a3705}
+.panel-head{margin-bottom:15px}
+.panel-head h3{font-size:15px}
+.upcoming-row{padding:15px 2px}
+.quick-links{gap:13px}
+.quick-links button{min-height:58px;border-radius:15px;padding:15px;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.quick-links button:hover{transform:translateY(-2px);border-color:#cbdad2;box-shadow:0 8px 20px #102a3709}
+.toolbar{margin-bottom:19px}
+.search-box{height:47px;border-radius:13px;max-width:460px}
+.records-list{gap:12px}
+.record-card{border-radius:17px;padding:15px 17px;min-height:82px;box-shadow:0 4px 14px #102a3705;transition:border-color .18s ease,transform .18s ease}
+.record-card:hover{border-color:#d2ded8;transform:translateY(-1px)}
+.record-logo{width:48px;height:48px;border-radius:15px;background:var(--surface2)}
+.record-main b{font-size:13px}
+.record-main span{font-size:10px;line-height:1.7}
+.record-actions button{width:34px;height:34px;border-radius:11px}
+.pill{padding:6px 10px;font-weight:700}
+.number-chip{border-radius:10px;font-weight:800}
+.match-record{gap:16px}
+.score{font-size:19px}
+.large-empty{border-radius:20px;padding:62px 20px}
+.empty-icon{width:64px;height:64px;border-radius:19px}
+.tournament-tools{padding:22px}
+.standings-panel{overflow:hidden}
+.standings-table th{padding:12px 9px}
+.standings-table td{padding:12px 9px}
+.edit-modal{border-radius:23px}
+.form-grid input,.form-grid select,.form-grid textarea{height:45px;border-radius:11px}
+.primary-btn,.submit{background:linear-gradient(105deg,#164b3a,#23644d);border-radius:13px;box-shadow:0 8px 20px #164b3a20;transition:transform .18s ease,box-shadow .18s ease}
+.primary-btn:hover,.submit:hover{background:linear-gradient(105deg,#1b5b45,#2c765b);transform:translateY(-1px);box-shadow:0 11px 24px #164b3a28}
+.outline-btn{border-radius:11px;padding:9px 13px}
+.toast-note{border-radius:12px}
+.auth-logo-orbit{border-radius:30px}
+@media(max-width:1050px){.page-content{padding:28px 23px}.welcome-banner{min-height:190px}}
+@media(max-width:760px){
+  .dash-topbar{height:66px}
+  .page-content{padding:22px 15px 46px}
+  .page-heading{margin-bottom:21px}
+  .page-heading h1{font-size:23px}
+  .welcome-banner{min-height:176px;padding:22px;border-radius:20px}
+  .welcome-banner h2{font-size:24px}
+  .banner-ball{width:92px;height:92px}
+  .stat-card{border-radius:15px;min-height:91px}
+  .panel{border-radius:16px;padding:15px}
+  .quick-links button{min-height:53px}
+  .record-card{border-radius:14px;min-height:72px}
+  .record-logo{width:40px;height:40px;border-radius:12px}
+  .search-box{height:44px}
+  .edit-modal{border-radius:19px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
