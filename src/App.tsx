@@ -413,7 +413,7 @@ export default function App() {
       const table = tableFor[section]
       if (!table) throw new Error('بخش انتخاب‌شده معتبر نیست.')
       const lockedTournamentMatch = section === 'matches' && !!editing?.tournament_id && isTournamentDrawLocked(editing.tournament_id)
-      const payload: Row = lockedTournamentMatch ? {} : { ...form }
+      const payload: Row = lockedTournamentMatch ? { match_date: form.match_date, match_time: form.match_time } : { ...form }
       for (const field of fields) if (field.type === 'number' && payload[field.key] !== '' && payload[field.key] !== undefined) payload[field.key] = Number(payload[field.key])
       for (const field of fields) if (field.type === 'datetime-local' && payload[field.key]) payload[field.key] = new Date(payload[field.key]).toISOString()
       if (payload.tournament_id === '') payload.tournament_id = null
