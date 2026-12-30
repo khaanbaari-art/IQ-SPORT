@@ -688,12 +688,12 @@ export default function App() {
 
   if (!session) return <main className="auth-layout" dir={english ? 'ltr' : 'rtl'}><Localized enabled={english}>
     <section className="visual-panel">
-      <div className="visual-brand"><div className="auth-logo-orbit"><img src="/iq-sport-icon.svg" alt="نشان IQ SPORT" /></div><div><b>IQ SPORT</b><span>ISLAM QALA</span></div></div>
+      <div className="visual-brand"><div className="auth-logo-orbit"><img src="/iconi.png" alt="نشان IQ SPORT" /></div><div><b>IQ SPORT</b><span>ISLAM QALA</span></div></div>
       <div className="visual-copy"><span className="eyebrow">سامانه هوشمند ورزش</span><h1>بازی‌ها را<br /><em>حرفه‌ای مدیریت کن.</em></h1><p>از برنامه مسابقات تا جدول لیگ و آمار تیم‌ها؛ همه‌چیز در یک جایگاه.</p></div>
       <div className="visual-foot"><ShieldCheck size={17} /> دسترسی امن و جداگانه برای هر حساب</div>
     </section>
     <section className="form-panel"><div className="form-wrap">
-      <div className="mobile-brand"><div className="auth-logo-orbit small"><img src="/iq-sport-icon.svg" alt="نشان IQ SPORT" /></div><b>IQ SPORT</b></div>
+      <div className="mobile-brand"><div className="auth-logo-orbit small"><img src="/iconi.png" alt="نشان IQ SPORT" /></div><b>IQ SPORT</b></div>
       <span className="eyebrow">به خانواده فوتبال اسلام‌قلعه بپیوندید</span>
       <h2>{mode === 'login' ? 'خوش آمدید' : 'ساخت حساب جدید'}</h2>
       <p className="form-sub">{mode === 'login' ? 'برای ادامه، وارد حساب خود شوید.' : 'اطلاعات خود را برای ایجاد حساب وارد کنید.'}</p>
@@ -745,7 +745,7 @@ export default function App() {
 
   return <main data-theme={theme} data-icons={iconStyle} dir={language === 'en' ? 'ltr' : 'rtl'} className={(dark ? 'dashboard dark' : 'dashboard') + (english ? ' english' : '')}><Localized enabled={english}>
     <aside className={'sidebar ' + (mobileNav ? 'open' : '')}>
-      <div className="side-brand"><div className="side-logo"><img src="/iq-sport-icon.svg" alt="IQ SPORT"/></div><div><b>IQ SPORT</b><small>ISLAM QALA</small></div><button className="close-nav" onClick={() => setMobileNav(false)}><X/></button></div>
+      <div className="side-brand"><div className="side-logo"><img src="/iconi.png" alt="IQ SPORT"/></div><div><b>IQ SPORT</b><small>ISLAM QALA</small></div><button className="close-nav" onClick={() => setMobileNav(false)}><X/></button></div>
       <div className="side-caption">مدیریت سامانه</div>
       <nav>{sideNav.map(key => { const Icon = icons[key]; return <button key={key} className={section === key ? 'nav-item active' : 'nav-item'} onClick={() => openSection(key)}><Icon size={19}/><span>{displayLabels[key]}</span>{key === 'teams' && <small>{count('teams')}</small>}</button> })}</nav>
       <div className="side-bottom"><div className="user-mini"><div className="avatar">{(profile?.full_name || 'ک').slice(0,1)}</div><div><b>{profile?.full_name || 'کاربر'}</b><small>{isSuper ? 'مدیر کل سامانه' : 'حساب کاربری'}</small></div></div><button className="side-logout" onClick={() => supabase?.auth.signOut()}><LogOut size={17}/> خروج از حساب</button></div>
