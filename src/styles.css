@@ -372,3 +372,26 @@ html,body,#root{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
 .venue-scope-bar>span{display:flex;align-items:center;gap:7px;font-size:13px}
 .venue-scope-bar>span svg{color:var(--primary,#167454)}
 @media(max-width:520px){.my-venue-card{padding:14px}.my-venue-actions{grid-template-columns:1fr}.venue-scope-bar .outline-btn{width:100%;justify-content:center}}
+
+
+/* Subscription and favorites */
+.subscription-top-icon{position:relative;color:var(--primary,#167454)}
+.subscription-card-modal{max-width:460px}
+.subscription-card-body{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 18px;border-radius:18px;background:var(--surface-2,#f5f7f6);text-align:center;color:var(--primary,#167454)}
+.subscription-card-body b{font-size:17px;color:var(--text,#1e2924)}
+.subscription-card-body strong{font-size:18px;color:var(--text,#1e2924)}
+.subscription-card-body span{font-size:13px;color:var(--muted,#748078)}
+.subscription-duration-field{display:flex;align-items:center;gap:12px;margin:12px 0 16px;font-size:13px;font-weight:700}
+.subscription-duration-field select{min-width:130px;padding:10px 12px;border:1px solid var(--border,#dce5df);border-radius:10px;background:var(--panel,#fff);color:var(--text,#1e2924)}
+.subscription-admin-list{display:flex;flex-direction:column;gap:10px}
+.subscription-admin-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:13px;border:1px solid var(--border,#e4e9e6);border-radius:13px;background:var(--panel,#fff)}
+.subscription-admin-row>div:first-child{display:flex;flex-direction:column;gap:4px;min-width:0}
+.subscription-admin-row>div:first-child b{font-size:14px}
+.subscription-admin-row>div:first-child small,.subscription-admin-row>div:first-child span{font-size:11px;color:var(--muted,#7b8794);overflow-wrap:anywhere}
+.subscription-row-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
+.subscription-row-actions .outline-btn{padding:7px 14px}
+.subscription-expired-screen{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:30px 12px}
+.subscription-expired-screen svg{color:var(--primary,#167454)}
+.subscription-expired-screen h2{font-size:22px;margin:0}
+.subscription-expired-screen p{font-size:14px;color:var(--muted,#748078);line-height:1.8}
+@media(max-width:520px){.subscription-admin-row{grid-template-columns:minmax(0,1fr) auto}.subscription-row-actions{justify-content:stretch}.subscription-row-actions .outline-btn{flex:1;justify-content:center}}
