@@ -238,13 +238,14 @@ export default function App() {
   // Register this signed-in Android device with Firebase Cloud Messaging.
   useEffect(() => {
     if (!user || !supabase || !Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return
+    const client = supabase
     let active = true
     const handles: Array<{ remove: () => Promise<void> }> = []
     void (async () => {
       try {
         handles.push(await PushNotifications.addListener('registration', async ({ value: token }) => {
           if (!active || !token) return
-          const { error } = await supabase
+          const { error } = await client
             .from('push_device_tokens')
             .upsert({ user_id: user.id, token, platform: 'android', updated_at: new Date().toISOString() }, { onConflict: 'token' })
           if (error) console.error('FCM token save failed', error)
