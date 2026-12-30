@@ -90,7 +90,14 @@ jobs:
               }
           """
           source = source.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
-          source = re.sub(r'(?m)^(\s*debug\s*\{)', r'\1\n            signingConfig signingConfigs.release', source, count=1)
+          source = source.replace(
+              "    buildTypes {",
+              "    buildTypes {\n        debug {\n            signingConfig signingConfigs.release\n        }",
+              1
+          )
+          if "signingConfig signingConfigs.release" not in source:
+              raise SystemExit("Could not attach stable signing config to debug build")
+
           with open(path, "w", encoding="utf-8") as f:
               f.write(source)
           PY
