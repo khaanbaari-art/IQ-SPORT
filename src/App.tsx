@@ -1,7 +1,7 @@
 import { cloneElement, isValidElement, useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode, type ReactElement } from 'react'
 import {
   ArrowLeft, CalendarDays, Clock, Check, Home, ImagePlus, Newspaper, LogOut, Menu, Moon, Pencil, Plus, Search,
-  ShieldCheck, Sun, Trophy, Users, Volleyball, X, MapPin, Phone, Trash2, UserRound, CreditCard, Star,
+  ShieldCheck, Sun, Trophy, Users, Volleyball, X, MapPin, Phone, Trash2, UserRound, CreditCard, Star, Bell, Send,
   CalendarCheck, Building2, RefreshCw, Shuffle, ListOrdered, Camera, Medal, Settings, MessageCircle, ExternalLink, History, Palette, Languages, LayoutGrid, UserCircle, ChevronLeft, Monitor
 } from 'lucide-react'
 import type { Session, User } from '@supabase/supabase-js'
@@ -99,6 +99,11 @@ export default function App() {
   const [favoriteTeamIds, setFavoriteTeamIds] = useState<string[]>([])
   const [showSubscriptionCard, setShowSubscriptionCard] = useState(false)
   const [subscriptionDuration, setSubscriptionDuration] = useState('1')
+  const [notifications, setNotifications] = useState<Row[]>([])
+  const [showNotifications, setShowNotifications] = useState(false)
+  const [announcementTitle, setAnnouncementTitle] = useState('')
+  const [announcementBody, setAnnouncementBody] = useState('')
+  const [announcementBusy, setAnnouncementBusy] = useState(false)
   const [mobileNav, setMobileNav] = useState(false)
   const english = language === 'en'
   const tr = (fa: string, en: string) => english ? en : fa
@@ -222,6 +227,8 @@ export default function App() {
     setProfiles(pr.data || [])
     const favoriteResult = await supabase.from('favorite_teams').select('team_id').eq('user_id', currentUser.id)
     setFavoriteTeamIds((favoriteResult.data || []).map((item: Row) => item.team_id))
+    const notificationResult = await supabase.from('user_notifications').select('*').eq('user_id', currentUser.id).or('scheduled_for.is.null,scheduled_for.lte.' + new Date().toISOString()).order('created_at', { ascending: false }).limit(40)
+    setNotifications(notificationResult.data || [])
     setLoading(false)
   }, [])
 
@@ -714,6 +721,22 @@ export default function App() {
     setFavoriteTeamIds(old => active ? old.filter(id => id !== teamId) : [...old, teamId])
     setNotice(active ? 'تیم از علاقه‌مندی‌ها حذف شد.' : 'تیم به علاقه‌مندی‌ها اضافه شد؛ مسابقاتش بالاتر نمایش داده می‌شود.')
   }
+  async function sendAnnouncement() {
+    if (!supabase || !user || !isSuper || !announcementTitle.trim() || !announcementBody.trim()) return
+    setAnnouncementBusy(true)
+    const recipients = profiles.filter(p => p.role !== 'super_admin').map(p => ({ user_id: p.id, title: announcementTitle.trim(), body: announcementBody.trim(), kind: 'admin', created_by: user.id }))
+    const { error } = recipients.length ? await supabase.from('user_notifications').insert(recipients) : { error: null }
+    setAnnouncementBusy(false)
+    if (error) { setNotice(prettyError(error)); return }
+    setAnnouncementTitle(''); setAnnouncementBody(''); setNotice('اعلان برای کاربران ارسال شد.')
+  }
+  async function markNotificationRead(item: Row) {
+    if (!supabase || !user) return
+    const now = new Date().toISOString()
+    await supabase.from('user_notifications').update({ read_at: now }).eq('id', item.id).eq('user_id', user.id)
+    setNotifications(old => old.map(n => n.id === item.id ? { ...n, read_at: now } : n))
+  }
+
   async function renewSubscription(target: Row) {
     if (!supabase || !isSuper) return
     const months = Number(subscriptionDuration)
@@ -809,13 +832,14 @@ export default function App() {
     </aside>
     {mobileNav && <button className="nav-scrim" onClick={() => setMobileNav(false)} aria-label="بستن فهرست"/>}
     <section className="main-area">
-      <header className="dash-topbar"><button className="menu-btn" onClick={() => setMobileNav(true)}><Menu/></button><div className="crumb"><span>IQ SPORT</span><b>/</b>{displayLabels[section]}</div><div className="top-date" dir="rtl">{solarToday()}</div><div className="top-actions"><button className="icon-btn subscription-top-icon" title="اعتبار اشتراک" onClick={() => setShowSubscriptionCard(true)}><CreditCard size={21}/></button><button className="icon-btn" title={tr('تازه‌سازی','Refresh')} onClick={refresh}><RefreshCw size={21}/></button><button className="icon-btn" title={tr('تغییر حالت','Toggle appearance')} onClick={() => setDark(!dark)}>{dark ? <Sun size={21}/> : <Moon size={21}/>}</button><div className="top-avatar">{(profile?.full_name || 'ک').slice(0,1)}</div></div></header>
+      <header className="dash-topbar"><button className="menu-btn" onClick={() => setMobileNav(true)}><Menu/></button><div className="crumb"><span>IQ SPORT</span><b>/</b>{displayLabels[section]}</div><div className="top-date" dir="rtl">{solarToday()}</div><div className="top-actions"><button className="icon-btn subscription-top-icon" title="اعلانات" onClick={() => setShowNotifications(true)}><Bell size={21}/>{notifications.some(n=>!n.read_at)&&<i className="notification-dot"/>}</button><button className="icon-btn subscription-top-icon" title="اعتبار اشتراک" onClick={() => setShowSubscriptionCard(true)}><CreditCard size={21}/></button><button className="icon-btn" title={tr('تازه‌سازی','Refresh')} onClick={refresh}><RefreshCw size={21}/></button><button className="icon-btn" title={tr('تغییر حالت','Toggle appearance')} onClick={() => setDark(!dark)}>{dark ? <Sun size={21}/> : <Moon size={21}/>}</button><div className="top-avatar">{(profile?.full_name || 'ک').slice(0,1)}</div></div></header>
       <div className="page-content">
         {notice && <div className="toast-note"><Check size={16}/>{notice}<button onClick={() => setNotice('')}><X size={15}/></button></div>}
         <div className="page-heading"><div><span className="eyebrow">سامانه هوشمند فوتبال اسلام‌قلعه</span><h1>{displayLabels[section]}</h1><p>{sectionSubtitle[section]}</p></div>{section !== 'overview' && allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={18}/> ثبت مورد جدید</button>}</div>
 
         {section === 'settings' ? <div className="settings-area">
           {settingsPage === 'menu' ? <div className="settings-grid settings-menu">
+            {isSuper && <button className="settings-card settings-option" onClick={() => openSettingsPage('notifications')}><div className="settings-icon"><Bell size={28}/></div><div><h3>ارسال اعلانات</h3><p>ارسال پیام عمومی برای کاربران</p></div><ChevronLeft/></button>}
             {isSuper && <button className="settings-card settings-option" onClick={() => openSettingsPage('subscriptions')}><div className="settings-icon"><CreditCard size={28}/></div><div><h3>مدیریت مدت اعتبار کاربران</h3><p>تمدید، مشاهده و لغو اعتبار حساب‌ها</p></div><ChevronLeft/></button>}
             <button className="settings-card settings-option" onClick={() => openSettingsPage('account')}><div className="settings-icon"><UserCircle size={28}/></div><div><h3>{tr('حساب کاربری','Account')}</h3><p>{tr('مشاهده و مدیریت مشخصات حساب','View and manage your profile')}</p></div><ChevronLeft/></button>
             <button className="settings-card settings-option" onClick={() => openSettingsPage('themes')}><div className="settings-icon"><Palette size={28}/></div><div><h3>{tr('تم‌ها و رنگ‌بندی','Themes & colors')}</h3><p>{tr('انتخاب از میان هشت رنگ سیستم','Choose from eight system colors')}</p></div><ChevronLeft/></button>
@@ -824,6 +848,7 @@ export default function App() {
             <button className="settings-card settings-option" onClick={() => openSettingsPage('support')}><div className="settings-icon"><MessageCircle size={28}/></div><div><h3>{tr('ارتباط با سازنده','Contact developer')}</h3><p dir="ltr">0791884210</p></div><ChevronLeft/></button>
           </div> : <div className="settings-detail panel">
             <button className="settings-back" onClick={() => setSettingsPage('menu')}><ArrowLeft size={19}/>{tr('بازگشت به تنظیمات','Back to settings')}</button>
+            {settingsPage === 'notifications' && isSuper && <><div className="settings-detail-title"><Bell/><div><h2>ارسال اعلان عمومی</h2><p>پیام برای حساب‌های کاربری ثبت‌شده ارسال می‌شود.</p></div></div><div className="announcement-form"><label>عنوان اعلان<input value={announcementTitle} onChange={e=>setAnnouncementTitle(e.target.value)} placeholder="عنوان پیام"/></label><label>متن اعلان<textarea rows={5} value={announcementBody} onChange={e=>setAnnouncementBody(e.target.value)} placeholder="متن پیام را بنویسید"/></label><button className="primary-btn" disabled={announcementBusy || !announcementTitle.trim() || !announcementBody.trim()} onClick={()=>void sendAnnouncement()}>{announcementBusy?'در حال ارسال...':'ارسال اعلان'}<Send size={17}/></button></div></>}
             {settingsPage === 'subscriptions' && isSuper && <><div className="settings-detail-title"><CreditCard/><div><h2>مدیریت مدت اعتبار کاربران</h2><p>سه روز آزمایشی برای حساب‌های جدید؛ تمدید توسط مدیر کل</p></div></div><label className="subscription-duration-field">مدت تمدید<select value={subscriptionDuration} onChange={e=>setSubscriptionDuration(e.target.value)}><option value="1">۱ ماهه</option><option value="2">۲ ماهه</option><option value="3">۳ ماهه</option><option value="6">۶ ماهه</option><option value="9">۹ ماهه</option><option value="12">۱ ساله</option></select></label><div className="subscription-admin-list">{profiles.filter(p=>p.role!=='super_admin').map(p=><article className="subscription-admin-row" key={p.id}><div><b>{p.full_name || 'کاربر بدون نام'}</b><small>{p.phone || p.id}</small><span>{p.subscription_ends_at ? 'اعتبار تا: '+faDate(p.subscription_ends_at,language) : 'بدون تاریخ انقضا / حساب قدیمی'}</span></div><span className={'pill '+(p.subscription_ends_at && new Date(p.subscription_ends_at).getTime()<Date.now()?'wait':'good')}>{p.subscription_ends_at ? (new Date(p.subscription_ends_at).getTime()<Date.now()?'منقضی':'فعال') : 'قدیمی'}</span><div className="subscription-row-actions"><button className="outline-btn" onClick={()=>void renewSubscription(p)}>تمدید</button><button className="icon-btn" title="لغو اعتبار" onClick={()=>void expireSubscription(p)}><Trash2 size={16}/></button></div></article>)}</div></>}
             {settingsPage === 'account' && <><div className="settings-detail-title"><UserCircle/><div><h2>{tr('حساب کاربری','Account')}</h2><p>{tr('مشخصات حساب واردشده','Signed-in account details')}</p></div></div><div className="account-summary"><b>{profile?.full_name || tr('کاربر','User')}</b><span>{user?.email || user?.phone || '—'}</span><span>{isSuper ? tr('مدیر کل سامانه','System administrator') : tr('حساب کاربری','User account')}</span><button className="outline-btn" onClick={() => supabase?.auth.signOut()}><LogOut size={17}/>{tr('خروج از حساب','Sign out')}</button></div></>}
             {settingsPage === 'themes' && <><div className="settings-detail-title"><Palette/><div><h2>{tr('انتخاب تم رنگی','Choose a color theme')}</h2><p>{tr('هشت رنگ برای ظاهر سراسر برنامه','Eight colors for the entire app')}</p></div></div><div className="theme-choices">{[{id:'emerald',name:'زمردی',color:'#167454'},{id:'blue',name:'آبی',color:'#2876c7'},{id:'violet',name:'بنفش',color:'#7855b5'},{id:'rose',name:'گلبهی',color:'#c65d78'},{id:'orange',name:'نارنجی',color:'#cf762d'},{id:'teal',name:'فیروزه‌ای',color:'#168c91'},{id:'slate',name:'خاکستری',color:'#526477'},{id:'gold',name:'طلایی',color:'#a98232'}].map(t=><button key={t.id} className={'theme-choice '+(theme===t.id?'selected':'')} onClick={()=>setTheme(t.id)}><i style={{background:t.color}}/><span>{english?({emerald:'Emerald',blue:'Blue',violet:'Violet',rose:'Rose',orange:'Orange',teal:'Teal',slate:'Slate',gold:'Gold'} as Record<string,string>)[t.id]:t.name}</span>{theme===t.id&&<Check/>}</button>)}</div></>}
@@ -864,6 +889,7 @@ export default function App() {
       </div>
     </section>
 
+    {showNotifications && <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)setShowNotifications(false)}}><section className="edit-modal notification-modal"><div className="modal-head"><div><span className="eyebrow">IQ SPORT</span><h2>اعلانات</h2></div><button className="icon-btn" onClick={()=>setShowNotifications(false)}><X/></button></div><div className="notification-list">{notifications.length?notifications.map(item=><article className={'notification-item '+(!item.read_at?'unread':'')} key={item.id} onClick={()=>void markNotificationRead(item)}><b>{item.title}</b><p>{item.body}</p><small>{faDate(item.created_at,language)}{item.kind==='match_reminder'?' · یادآوری مسابقه':''}</small></article>):<div className="empty-state">اعلانی برای نمایش وجود ندارد.</div>}</div></section></div>}
     {showSubscriptionCard && <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)setShowSubscriptionCard(false)}}><section className="edit-modal subscription-card-modal"><div className="modal-head"><div><span className="eyebrow">IQ SPORT</span><h2>اعتبار حساب کاربری</h2></div><button className="icon-btn" onClick={()=>setShowSubscriptionCard(false)}><X/></button></div><div className="subscription-card-body"><CreditCard size={34}/><b>{profile?.subscription_status==='trial'?'دوره آزمایشی سه‌روزه':profile?.subscription_status==='active'?'اشتراک فعال':'وضعیت اعتبار'}</b><strong>{profile?.subscription_ends_at ? faDate(profile.subscription_ends_at,language) : (isSuper?'بدون محدودیت':'حساب قدیمی / بدون تاریخ انقضا')}</strong><span>{profile?.subscription_ends_at ? (new Date(profile.subscription_ends_at).getTime()>Date.now() ? Math.ceil((new Date(profile.subscription_ends_at).getTime()-Date.now())/86400000)+' روز باقی‌مانده' : 'اعتبار به پایان رسیده است') : '—'}</span></div><p className="form-hint">برای تمدید اعتبار با مدیر سامانه تماس بگیرید.</p></section></div>}
     {matchDetail && <div className="modal-backdrop player-profile-backdrop" onClick={e=>{if(e.target===e.currentTarget)setMatchDetail(null)}}><article className="edit-modal match-detail-modal"><div className="modal-head"><div><span className="eyebrow">مسابقه IQ SPORT</span><h2>جزئیات مسابقه</h2></div><button type="button" className="icon-btn" onClick={()=>setMatchDetail(null)}><X/></button></div><div className="match-detail-scoreboard">{[teams.find(t=>t.id===matchDetail.home_team_id),teams.find(t=>t.id===matchDetail.away_team_id)].map((team,i:number)=><div className="match-detail-team" key={i}><div className="match-detail-logo">{team?.logo_url?<img src={team.logo_url}/>:<ShieldCheck/>}</div><b>{team?.name||'تیم'}</b></div>)}<strong>{matchDetail.status==='completed'||matchDetail.status==='live'?(String(matchDetail.home_score??0)+' : '+String(matchDetail.away_score??0)):'VS'}</strong></div><div className="match-detail-meta"><span><CalendarDays/> {faDate(matchDetail.kickoff_at,language)}</span><span><Clock/> {matchDetail.kickoff_at?new Date(matchDetail.kickoff_at).toLocaleTimeString('fa-AF',{hour:'2-digit',minute:'2-digit'}):'ساعت تعیین نشده'}</span><span><MapPin/> {matchDetail.court_name||venueName(matchDetail.venue_id)}</span><span className="pill">{statusLabel[matchDetail.status]||matchDetail.status}</span></div>{matchDetail.status==='completed' && <><h3>گل‌زنان مسابقه</h3>{(matchDetail.match_events||[]).filter((ev:Row)=>ev.type==='goal').map((ev:Row,i:number)=><p key={i}>{ev.player_name} · {teamName(ev.team_id)} · {ev.minute?('دقیقه '+ev.minute):''} {ev.count>1?('('+ev.count+' گل)'):''}</p>)}<h3>کارت‌های بازیکنان</h3>{(matchDetail.match_events||[]).filter((ev:Row)=>ev.type==='card').map((ev:Row,i:number)=><p key={i}>{ev.card==='red'?'کارت قرمز':'کارت زرد'} · {ev.player_name} · {teamName(ev.team_id)}</p>)}{matchDetail.best_player_id&&<div className="best-player-view"><h3>بهترین بازیکن مسابقه</h3>{matchDetail.best_player_photo_url&&<img src={matchDetail.best_player_photo_url}/>}<b>{(data.players||[]).find((p:Row)=>p.id===matchDetail.best_player_id)?.full_name||'بازیکن منتخب'}</b></div>}</>}{matchDetail.status!=='completed'&&<p>این مسابقه هنوز پایان نیافته است؛ زمان و محل برگزاری را در بالا ببینید.</p>}{canManageVenue(matchDetail.venue_id)&&<div className="modal-actions"><button className="primary-btn" onClick={()=>openResultEditor(matchDetail)}><Pencil size={16}/> ثبت / ویرایش نتیجه مسابقه</button>{!(matchDetail.tournament_id && isTournamentDrawLocked(matchDetail.tournament_id)) && <button className="outline-btn danger-btn" onClick={()=>void deleteMatch(matchDetail)}><Trash2 size={16}/> حذف مسابقه</button>}</div>}<div className="modal-actions"><button className="outline-btn" onClick={()=>setMatchDetail(null)}>بازگشت به مسابقات</button></div></article></div>}
     {resultModal && resultMatch && <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget&&!resultBusy)setResultModal(false)}}><form className="edit-modal" onSubmit={saveMatchResult}>
