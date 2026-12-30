@@ -6,6 +6,8 @@ import {
 } from 'lucide-react'
 import type { Session, User } from '@supabase/supabase-js'
 import { App as CapacitorApp } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
+import { PushNotifications } from '@capacitor/push-notifications'
 import { normalizeAfghanPhone, supabase } from './lib/supabase'
 
 type Row = Record<string, any>
@@ -233,6 +235,35 @@ export default function App() {
   }, [])
 
   useEffect(() => { if (user) void loadAll(user) }, [user, loadAll])
+  // Register this signed-in Android device with Firebase Cloud Messaging.
+  useEffect(() => {
+    if (!user || !supabase || !Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return
+    let active = true
+    const handles: Array<{ remove: () => Promise<void> }> = []
+    void (async () => {
+      try {
+        handles.push(await PushNotifications.addListener('registration', async ({ value: token }) => {
+          if (!active || !token) return
+          const { error } = await supabase
+            .from('push_device_tokens')
+            .upsert({ user_id: user.id, token, platform: 'android', updated_at: new Date().toISOString() }, { onConflict: 'token' })
+          if (error) console.error('FCM token save failed', error)
+        }))
+        handles.push(await PushNotifications.addListener('registrationError', error => {
+          console.error('FCM registration failed', error)
+        }))
+        const permission = await PushNotifications.checkPermissions()
+        const result = permission.receive === 'granted' ? permission : await PushNotifications.requestPermissions()
+        if (active && result.receive === 'granted') await PushNotifications.register()
+      } catch (error) {
+        console.error('Push notification setup failed', error)
+      }
+    })()
+    return () => {
+      active = false
+      for (const handle of handles) void handle.remove()
+    }
+  }, [user?.id])
 
   async function submitAuth(event: FormEvent) {
     event.preventDefault()
