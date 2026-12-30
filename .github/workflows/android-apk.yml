@@ -1,4 +1,5 @@
 # Release build requested for the latest IQ SPORT app changes
+# Build trigger: create the next APK with the existing stable signing secrets.
 name: IQ SPORT Android APK
 
 on:
