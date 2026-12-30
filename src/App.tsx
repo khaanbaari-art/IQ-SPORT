@@ -69,6 +69,7 @@ const prettyError = (error: any) => {
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
+  const [authReady, setAuthReady] = useState(false)
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -151,9 +152,23 @@ export default function App() {
   const sectionTournaments = tournaments.filter(t => !activeVenueFilterId || t.venue_id === activeVenueFilterId)
 
   useEffect(() => {
-    if (!supabase) return
-    supabase.auth.getSession().then(({ data: auth }) => setSession(auth.session))
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => setSession(next))
+    if (!supabase) {
+      setAuthReady(true)
+      return
+    }
+
+    let authEventReceived = false
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
+      authEventReceived = true
+      setSession(next)
+      setAuthReady(true)
+    })
+
+    supabase.auth.getSession().then(({ data: auth, error }) => {
+      if (!authEventReceived && !error) setSession(auth.session)
+      setAuthReady(true)
+    }).catch(() => setAuthReady(true))
+
     return () => listener.subscription.unsubscribe()
   }, [])
 
@@ -685,6 +700,8 @@ export default function App() {
   function openSettingsPage(page: string) { history.pushState({ settingsPage: page }, ''); setSettingsPage(page) }
 
   function openSection(next: Section, venueId = '') { history.pushState({ section: next, venueId }, ''); setSection(next); setActiveVenueFilterId(venueId); setSearch(''); setMobileNav(false); setNotice(''); if (next === 'settings') setSettingsPage('menu') }
+
+  if (!authReady) return <main className="auth-layout" dir={english ? 'ltr' : 'rtl'}><section className="form-panel"><div className="form-wrap"><div className="mobile-brand"><div className="auth-logo-orbit small"><img src="/iconi.png" alt="نشان IQ SPORT" /></div><b>IQ SPORT</b></div><p className="form-sub">در حال بررسی حساب کاربری...</p></div></section></main>
 
   if (!session) return <main className="auth-layout" dir={english ? 'ltr' : 'rtl'}><Localized enabled={english}>
     <section className="visual-panel">
