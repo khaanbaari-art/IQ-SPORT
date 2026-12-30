@@ -352,3 +352,23 @@ html,body,#root{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
 .player-stats-dashboard .player-stat-card.yellow{border-inline-start:4px solid #e6b72e}
 .player-stats-dashboard .player-stat-card.red{border-inline-start:4px solid #dc4545}
 @media(max-width:480px){.player-stats-dashboard .player-stat-card{min-height:72px;padding:11px}.player-stats-dashboard .player-stat-card small{font-size:11px}.player-stats-dashboard .player-stat-card b{font-size:24px}}
+
+
+/* My Venue workspace */
+.my-venues-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;align-items:start}
+.my-venue-card{padding:18px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.my-venue-card-head{display:flex;align-items:center;gap:13px;min-width:0}
+.my-venue-mark{width:54px;height:54px;flex:0 0 54px;border-radius:16px;display:grid;place-items:center;background:var(--soft,rgba(22,116,84,.1));color:var(--primary,#167454);overflow:hidden}
+.my-venue-mark img{width:100%;height:100%;object-fit:cover}
+.my-venue-card-head h2{font-size:17px;margin:0 0 5px;overflow-wrap:anywhere}
+.my-venue-card-head span{font-size:12px;color:var(--muted,#7b8794)}
+.my-venue-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.my-venue-stats>div{padding:12px;border-radius:13px;background:var(--surface-2,#f5f7f6);display:flex;flex-direction:column;gap:3px}
+.my-venue-stats b{font-size:23px;line-height:1.2}
+.my-venue-stats span{font-size:12px;color:var(--muted,#7b8794)}
+.my-venue-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.my-venue-actions .outline-btn{justify-content:center;min-width:0;padding-inline:9px;font-size:12px;white-space:normal}
+.venue-scope-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin-bottom:14px;border:1px solid var(--border,#e4e9e6);border-radius:14px;background:var(--panel,#fff);flex-wrap:wrap}
+.venue-scope-bar>span{display:flex;align-items:center;gap:7px;font-size:13px}
+.venue-scope-bar>span svg{color:var(--primary,#167454)}
+@media(max-width:520px){.my-venue-card{padding:14px}.my-venue-actions{grid-template-columns:1fr}.venue-scope-bar .outline-btn{width:100%;justify-content:center}}
