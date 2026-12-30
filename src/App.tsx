@@ -765,6 +765,9 @@ export default function App() {
     </div></section>
   </Localized></main>
 
+  const subscriptionExpired = !!profile && profile.role !== 'super_admin' && !!profile.subscription_ends_at && new Date(profile.subscription_ends_at).getTime() <= Date.now()
+  if (subscriptionExpired) return <main className="auth-layout" dir={english ? 'ltr' : 'rtl'}><section className="form-panel"><div className="form-wrap"><div className="mobile-brand"><div className="auth-logo-orbit small"><img src="/iconi.png" alt="IQ SPORT"/></div><b>IQ SPORT</b></div><div className="subscription-expired-screen"><CreditCard size={42}/><h2>اعتبار حساب شما به پایان رسیده است</h2><p>برای ادامه استفاده از امکانات IQ SPORT، لطفاً اعتبار حساب خود را تمدید کنید.</p><button className="primary-btn" onClick={()=>void supabase?.auth.signOut()}><LogOut size={17}/> خروج از حساب</button></div></div></section></main>
+
   const managedVenues = venues.filter(v => isSuper || memberships.some(m => m.venue_id === v.id))
   const sideNav: Section[] = ['overview', ...(managedVenues.length ? ['myVenue' as Section] : []), 'venues','teams','players','matches','tournaments','gallery','news', ...(isSuper ? ['members' as Section] : []), 'settings']
   const count = (key: string) => (data[key] || []).length
