@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "IQ SPORT | فوتبال اسلام‌قلعه",
+  "short_name": "IQ SPORT",
+  "description": "سامانه هوشمند مدیریت فوتبال اسلام‌قلعه",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#071b18",
+  "theme_color": "#071b18",
+  "icons": [
+    {
+      "src": "./iconi.png",
+      "sizes": "1248x1248",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
