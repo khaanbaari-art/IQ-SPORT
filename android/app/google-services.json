@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "398189605763",
+    "project_id": "iq-sport-e671f",
+    "storage_bucket": "iq-sport-e671f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:398189605763:android:42b6bb0196df6df7783cb6",
+        "android_client_info": {
+          "package_name": "com.iqsport.islamqala"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBuhJPWa8IgzeDz-3u_T0-G_kqUUGtVAzY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
