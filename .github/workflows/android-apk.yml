@@ -46,8 +46,12 @@ jobs:
         run: npm run build
       - name: Generate native Android project
         run: |
+          test -f android/app/google-services.json
+          cp android/app/google-services.json /tmp/iq-sport-google-services.json
           rm -rf android
           npx cap add android
+          mkdir -p android/app
+          cp /tmp/iq-sport-google-services.json android/app/google-services.json
           npx cap sync android
           sudo apt-get update
           sudo apt-get install -y imagemagick
