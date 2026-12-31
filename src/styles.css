@@ -446,3 +446,22 @@ html,body,#root{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
 .tournament-player-stats-row .scorer-name{flex:1;min-width:0}
 .tournament-player-stats-row em{font-size:12px;font-style:normal;color:var(--muted,#78847e);white-space:nowrap}
 @media(max-width:600px){.tournament-detail-tabs{gap:3px;padding:4px}.tournament-detail-tabs button{flex-direction:column;gap:3px;font-size:10px;min-height:55px}.tournament-detail-hero{padding:13px;gap:10px}.tournament-detail-hero h2{font-size:17px}.tournament-entry-card{padding:13px}.tournament-match-card{gap:5px}.tournament-match-side{flex-direction:column;text-align:center}.tournament-match-side:last-of-type{align-items:center;text-align:center}.tournament-match-side b{font-size:11px}.tournament-player-stats-row{flex-wrap:wrap}.tournament-player-stats-row .scorer-name{min-width:calc(100% - 110px)}}
+
+
+/* Compact tournament standings and management actions */
+.tournament-full-table{min-width:0;width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
+.tournament-full-table th,.tournament-full-table td{padding:8px 6px;text-align:center;white-space:nowrap;line-height:1.35}
+.tournament-full-table th{font-size:11px;font-weight:750}
+.tournament-full-table tbody tr{height:43px}
+.tournament-full-table td:nth-child(2){min-width:125px}
+.tournament-full-table .standings-team-logo{width:27px;height:27px;flex-basis:27px}
+.tournament-full-table .standings-team-cell{gap:7px}
+.tournament-full-table .standings-team-name b{font-size:12px}
+.tournament-card-grid{gap:10px}
+.tournament-entry-wrap{position:relative;display:flex;align-items:stretch;gap:7px;min-width:0}
+.tournament-entry-wrap .tournament-entry-card{flex:1;min-width:0}
+.tournament-delete-btn{display:grid;place-items:center;align-self:center;flex:0 0 38px;width:38px;height:38px;border:1px solid var(--border,#dfe6e2);border-radius:12px;background:var(--panel,#fff);color:#c34d4d;cursor:pointer}
+.tournament-match-row{display:flex;align-items:center;gap:8px}
+.tournament-match-open{flex:1;min-width:0;border:0;background:transparent;color:inherit;text-align:inherit;cursor:pointer}
+.tournament-match-edit{display:flex;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;padding:8px 10px;border:1px solid var(--border,#dfe6e2);border-radius:10px;background:var(--panel,#fff);color:var(--accent,#16835b);font-size:11px;font-weight:700;cursor:pointer}
+@media(max-width:600px){.tournament-full-table th,.tournament-full-table td{padding:7px 4px;font-size:10px}.tournament-full-table{font-size:10px}.tournament-full-table td:nth-child(2){min-width:112px}.tournament-match-edit{padding:7px;font-size:10px}.tournament-match-row{gap:3px}}
