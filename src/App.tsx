@@ -153,13 +153,14 @@ export default function App() {
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform() || !supabase) return
+    const authClient = supabase
     let handle: { remove: () => Promise<void> } | undefined
     void CapacitorApp.addListener('appUrlOpen', async ({ url }) => {
       try {
         const callbackUrl = new URL(url)
         const code = callbackUrl.searchParams.get('code')
         if (code) {
-          const { error } = await supabase.auth.exchangeCodeForSession(code)
+          const { error } = await authClient.auth.exchangeCodeForSession(code)
           if (error) setMessage('تأیید ورود گوگل ناموفق بود: ' + error.message)
         }
       } catch (error) {
