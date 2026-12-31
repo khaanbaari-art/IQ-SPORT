@@ -80,6 +80,8 @@ export default function App() {
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [googlePasswordSetup, setGooglePasswordSetup] = useState(false)
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [profile, setProfile] = useState<Row | null>(null)
   const [section, setSection] = useState<Section>('overview')
   const [activeTournamentId, setActiveTournamentId] = useState('')
@@ -140,6 +142,14 @@ export default function App() {
   const [resultBusy, setResultBusy] = useState(false)
   const [playerHistory, setPlayerHistory] = useState<Row[]>([])
   const [playerHistoryBusy, setPlayerHistoryBusy] = useState(false)
+
+  useEffect(() => {
+    const current = session?.user
+    if (!current) { setGooglePasswordSetup(false); return }
+    setEmail(current.email || '')
+    setFullName(String(current.user_metadata?.full_name || current.user_metadata?.name || ''))
+    setGooglePasswordSetup(current.app_metadata?.provider === 'google' && current.user_metadata?.iq_password_setup_complete !== true)
+  }, [session?.user?.id, session?.user?.app_metadata?.provider, session?.user?.user_metadata?.iq_password_setup_complete])
 
   const user = session?.user ?? null
   useEffect(() => {
@@ -305,6 +315,33 @@ export default function App() {
       setMessage('حساب ثبت شد. لطفاً صندوق ایمیل خود را برای دریافت لینک تأیید بررسی کنید.')
     } else setMessage('با موفقیت وارد شدید.')
     setBusy(false)
+  }
+
+  async function signInWithGoogle() {
+    if (!supabase) { setMessage('اتصال سرور تنظیم نشده است.'); return }
+    setBusy(true); setMessage('')
+    const redirectTo = window.location.origin
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo, queryParams: { access_type: 'offline', prompt: 'select_account' } }
+    })
+    if (error) { setBusy(false); setMessage('ورود با گوگل انجام نشد: ' + error.message) }
+  }
+
+  async function saveGooglePassword(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase || !session?.user) return
+    if (password.length < 8) { setMessage('رمز عبور باید حداقل ۸ حرف یا عدد داشته باشد.'); return }
+    if (password !== confirmPassword) { setMessage('تکرار رمز عبور یکسان نیست.'); return }
+    setBusy(true); setMessage('')
+    const { error } = await supabase.auth.updateUser({
+      password,
+      data: { iq_password_setup_complete: true }
+    })
+    setBusy(false)
+    if (error) { setMessage('ذخیره رمز عبور انجام نشد: ' + error.message); return }
+    setPassword(''); setConfirmPassword(''); setGooglePasswordSetup(false)
+    setMessage('رمز عبور ساخته شد. از این پس با Gmail و رمز عبور هم می‌توانید وارد شوید.')
   }
 
   const refresh = async () => { if (user) await loadAll(user) }
@@ -836,6 +873,10 @@ export default function App() {
       <h2>{mode === 'login' ? 'خوش آمدید' : 'ساخت حساب جدید'}</h2>
       <p className="form-sub">{mode === 'login' ? 'برای ادامه، وارد حساب خود شوید.' : 'اطلاعات خود را برای ایجاد حساب وارد کنید.'}</p>
       <div className="mode-switch"><button className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setMessage('') }}>ورود</button><button className={mode === 'register' ? 'active' : ''} onClick={() => { setMode('register'); setMessage('') }}>ثبت‌نام</button></div>
+      <button type="button" className="google-auth-btn" onClick={() => void signInWithGoogle()} disabled={busy}>
+        <span className="google-g">G</span><span>ادامه با حساب گوگل</span>
+      </button>
+      <div className="auth-divider"><span>یا با ایمیل و رمز عبور</span></div>
       <form onSubmit={submitAuth}>
         {mode === 'register' && <label>نام و نام خانوادگی<div className="input-wrap"><UserRound size={18} /><input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="نام کامل" required /></div></label>}
         <label>آدرس ایمیل<div className="input-wrap"><input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="example@gmail.com" autoComplete="email" required /></div></label>
@@ -848,6 +889,21 @@ export default function App() {
       <p className="sms-note">ورود و ثبت‌نام با ایمیل و رمز عبور انجام می‌شود؛ شماره تماس اختیاری است.</p>
     </div></section>
   </Localized></main>
+
+  if (googlePasswordSetup && session?.user) return <main className="auth-layout" dir={english ? 'ltr' : 'rtl'}>
+    <section className="form-panel"><div className="form-wrap">
+      <div className="mobile-brand"><div className="auth-logo-orbit small"><img src="/iconi.png" alt="IQ SPORT"/></div><b>IQ SPORT</b></div>
+      <span className="eyebrow">حساب گوگل تأیید شد</span><h2>ساخت رمز ورود</h2>
+      <p className="form-sub">ایمیل گوگل شما ثبت شد. برای ورودهای بعدی با ایمیل و رمز عبور، یک رمز امن بسازید.</p>
+      <label>Gmail انتخاب‌شده<div className="input-wrap"><input value={session.user.email || ''} readOnly dir="ltr"/></div></label>
+      <form onSubmit={saveGooglePassword}>
+        <label>رمز عبور جدید<div className="input-wrap"><ShieldCheck size={18}/><input type={showPassword ? 'text' : 'password'} value={password} onChange={e=>setPassword(e.target.value)} minLength={8} placeholder="حداقل ۸ حرف یا عدد" required/><button type="button" className="show-password" onClick={()=>setShowPassword(!showPassword)}>{showPassword?'پنهان':'نمایش'}</button></div></label>
+        <label>تکرار رمز عبور<div className="input-wrap"><ShieldCheck size={18}/><input type="password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} minLength={8} placeholder="رمز عبور را دوباره وارد کنید" required/></div></label>
+        {message && <div className="message" role="status">{message}</div>}
+        <button className="submit" disabled={busy}>{busy?'در حال ذخیره...':'ذخیره رمز و ورود به برنامه'}<ArrowLeft size={18}/></button>
+      </form>
+      <p className="sms-note">رمز عبور خود را با هیچ‌کس شریک نسازید.</p>
+    </div></section></main>
 
   const subscriptionExpired = !!profile && profile.role !== 'super_admin' && !!profile.subscription_ends_at && new Date(profile.subscription_ends_at).getTime() <= Date.now()
   if (subscriptionExpired) return <main className="auth-layout" dir={english ? 'ltr' : 'rtl'}><section className="form-panel"><div className="form-wrap"><div className="mobile-brand"><div className="auth-logo-orbit small"><img src="/iconi.png" alt="IQ SPORT"/></div><b>IQ SPORT</b></div><div className="subscription-expired-screen"><CreditCard size={42}/><h2>اعتبار حساب شما به پایان رسیده است</h2><p>برای ادامه استفاده از امکانات IQ SPORT، لطفاً اعتبار حساب خود را تمدید کنید.</p><button className="primary-btn" onClick={()=>void supabase?.auth.signOut()}><LogOut size={17}/> خروج از حساب</button></div></div></section></main>
@@ -953,7 +1009,7 @@ export default function App() {
     </section>
 
     {showNotifications && <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)setShowNotifications(false)}}><section className="edit-modal notification-modal"><div className="modal-head"><div><span className="eyebrow">IQ SPORT</span><h2>اعلانات</h2></div><button className="icon-btn" onClick={()=>setShowNotifications(false)}><X/></button></div><div className="notification-list">{notifications.length?notifications.map(item=><article className={'notification-item '+(!item.read_at?'unread':'')} key={item.id} onClick={()=>void markNotificationRead(item)}><b>{item.title}</b><p>{item.body}</p><small>{faDate(item.created_at,language)}{item.kind==='match_reminder'?' · یادآوری مسابقه':''}</small></article>):<div className="empty-state">اعلانی برای نمایش وجود ندارد.</div>}</div></section></div>}
-    {showSubscriptionCard && <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)setShowSubscriptionCard(false)}}><section className="edit-modal subscription-card-modal"><div className="modal-head"><div><span className="eyebrow">IQ SPORT</span><h2>اعتبار حساب کاربری</h2></div><button className="icon-btn" onClick={()=>setShowSubscriptionCard(false)}><X/></button></div><div className="subscription-card-body"><CreditCard size={34}/><b>{profile?.subscription_status==='trial'?'دوره آزمایشی سه‌روزه':profile?.subscription_status==='active'?'اشتراک فعال':'وضعیت اعتبار'}</b><strong>{profile?.subscription_ends_at ? faDate(profile.subscription_ends_at,language) : (isSuper?'بدون محدودیت':'حساب قدیمی / بدون تاریخ انقضا')}</strong><span>{profile?.subscription_ends_at ? (new Date(profile.subscription_ends_at).getTime()>Date.now() ? Math.ceil((new Date(profile.subscription_ends_at).getTime()-Date.now())/86400000)+' روز باقی‌مانده' : 'اعتبار به پایان رسیده است') : '—'}</span></div><div className="announcement-form subscription-redeem-form"><label>کد تمدید اشتراک<input value={redeemCode} onChange={e=>setRedeemCode(e.target.value.toUpperCase())} placeholder="کد یک‌بارمصرف را وارد کنید" dir="ltr"/></label><button className="primary-btn" disabled={redeemBusy || redeemCode.trim().length<8} onClick={()=>void redeemMySubscriptionCode()}>{redeemBusy?'در حال بررسی...':'ثبت کد و تمدید اشتراک'}<CreditCard size={17}/></button></div></section></div>}
+    {showSubscriptionCard && <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)setShowSubscriptionCard(false)}}><section className="edit-modal subscription-card-modal"><div className="modal-head"><div><span className="eyebrow">IQ SPORT</span><h2>اعتبار حساب کاربری</h2></div><button className="icon-btn" onClick={()=>setShowSubscriptionCard(false)}><X/></button></div><div className="subscription-card-body"><CreditCard size={34}/><b>{profile?.subscription_status==='trial'?'دوره آزمایشی ۱۵ روزه':profile?.subscription_status==='active'?'اشتراک فعال':'وضعیت اعتبار'}</b><strong>{profile?.subscription_ends_at ? faDate(profile.subscription_ends_at,language) : (isSuper?'بدون محدودیت':'حساب قدیمی / بدون تاریخ انقضا')}</strong><span>{profile?.subscription_ends_at ? (new Date(profile.subscription_ends_at).getTime()>Date.now() ? Math.ceil((new Date(profile.subscription_ends_at).getTime()-Date.now())/86400000)+' روز باقی‌مانده' : 'اعتبار به پایان رسیده است') : '—'}</span></div><div className="announcement-form subscription-redeem-form"><label>کد تمدید اشتراک<input value={redeemCode} onChange={e=>setRedeemCode(e.target.value.toUpperCase())} placeholder="کد یک‌بارمصرف را وارد کنید" dir="ltr"/></label><button className="primary-btn" disabled={redeemBusy || redeemCode.trim().length<8} onClick={()=>void redeemMySubscriptionCode()}>{redeemBusy?'در حال بررسی...':'ثبت کد و تمدید اشتراک'}<CreditCard size={17}/></button></div></section></div>}
     {matchDetail && <div className="modal-backdrop player-profile-backdrop" onClick={e=>{if(e.target===e.currentTarget)setMatchDetail(null)}}><article className="edit-modal match-detail-modal"><div className="modal-head"><div><span className="eyebrow">مسابقه IQ SPORT</span><h2>جزئیات مسابقه</h2></div><button type="button" className="icon-btn" onClick={()=>setMatchDetail(null)}><X/></button></div><div className="match-detail-scoreboard">{[teams.find(t=>t.id===matchDetail.home_team_id),teams.find(t=>t.id===matchDetail.away_team_id)].map((team,i:number)=><div className="match-detail-team" key={i}><div className="match-detail-logo">{team?.logo_url?<img src={team.logo_url}/>:<ShieldCheck/>}</div><b>{team?.name||'تیم'}</b></div>)}<strong>{matchDetail.status==='completed'||matchDetail.status==='live'?(String(matchDetail.home_score??0)+' : '+String(matchDetail.away_score??0)):'VS'}</strong></div><div className="match-detail-meta"><span><CalendarDays/> {faDate(matchDetail.kickoff_at,language)}</span><span><Clock/> {matchDetail.kickoff_at?new Date(matchDetail.kickoff_at).toLocaleTimeString('fa-AF',{hour:'2-digit',minute:'2-digit'}):'ساعت تعیین نشده'}</span><span><MapPin/> {matchDetail.court_name||venueName(matchDetail.venue_id)}</span><span className="pill">{statusLabel[matchDetail.status]||matchDetail.status}</span></div>{matchDetail.status==='completed' && <><h3>گل‌زنان مسابقه</h3>{(matchDetail.match_events||[]).filter((ev:Row)=>ev.type==='goal').map((ev:Row,i:number)=><p key={i}>{ev.player_name} · {teamName(ev.team_id)} · {ev.minute?('دقیقه '+ev.minute):''} {ev.count>1?('('+ev.count+' گل)'):''}</p>)}<h3>کارت‌های بازیکنان</h3>{(matchDetail.match_events||[]).filter((ev:Row)=>ev.type==='card').map((ev:Row,i:number)=><p key={i}>{ev.card==='red'?'کارت قرمز':'کارت زرد'} · {ev.player_name} · {teamName(ev.team_id)}</p>)}{matchDetail.best_player_id&&<div className="best-player-view"><h3>بهترین بازیکن مسابقه</h3>{matchDetail.best_player_photo_url&&<img src={matchDetail.best_player_photo_url}/>}<b>{(data.players||[]).find((p:Row)=>p.id===matchDetail.best_player_id)?.full_name||'بازیکن منتخب'}</b></div>}</>}{matchDetail.status!=='completed'&&<p>این مسابقه هنوز پایان نیافته است؛ زمان و محل برگزاری را در بالا ببینید.</p>}{canManageVenue(matchDetail.venue_id)&&<div className="modal-actions"><button className="primary-btn" onClick={()=>openResultEditor(matchDetail)}><Pencil size={16}/> ثبت / ویرایش نتیجه مسابقه</button>{!(matchDetail.tournament_id && isTournamentDrawLocked(matchDetail.tournament_id)) && <button className="outline-btn danger-btn" onClick={()=>void deleteMatch(matchDetail)}><Trash2 size={16}/> حذف مسابقه</button>}</div>}<div className="modal-actions"><button className="outline-btn" onClick={()=>setMatchDetail(null)}>بازگشت به مسابقات</button></div></article></div>}
     {resultModal && resultMatch && <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget&&!resultBusy)setResultModal(false)}}><form className="edit-modal" onSubmit={saveMatchResult}>
       <div className="modal-head"><div><span className="eyebrow">گزارش مسابقه</span><h2>ثبت نتیجه و رویدادها</h2><p>{matchTitle(resultMatch, teams)}</p></div><button type="button" className="icon-btn" onClick={()=>setResultModal(false)}><X/></button></div>
