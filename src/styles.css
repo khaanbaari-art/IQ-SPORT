@@ -502,3 +502,8 @@ html,body,#root{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
 .google-g{width:23px;height:23px;border-radius:50%;display:grid;place-items:center;font-family:Arial,sans-serif;font-size:19px;font-weight:900;color:#4285f4;background:conic-gradient(#4285f4 0 25%,#34a853 25% 50%,#fbbc05 50% 75%,#ea4335 75%)}
 .auth-divider{display:flex;align-items:center;gap:12px;color:#9aa8a1;font-size:11px;margin:12px 0 18px}
 .auth-divider:before,.auth-divider:after{content:"";height:1px;background:#e8eeea;flex:1}
+
+.subscription-expired-screen .primary-btn{width:100%;min-height:52px;margin-top:10px;padding:12px 16px}
+.subscription-expired-screen label{display:block;text-align:right;font-size:13px;font-weight:700;color:#344b45;margin:22px 0 8px}
+.subscription-expired-screen .input-wrap{width:100%;background:#fff}
+.expired-signout{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:15px;padding:10px;border:0;background:transparent;color:#75837f;font-size:12px}
