@@ -151,6 +151,24 @@ export default function App() {
     setGooglePasswordSetup(current.app_metadata?.provider === 'google' && current.user_metadata?.iq_password_setup_complete !== true)
   }, [session?.user?.id, session?.user?.app_metadata?.provider, session?.user?.user_metadata?.iq_password_setup_complete])
 
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || !supabase) return
+    let handle: { remove: () => Promise<void> } | undefined
+    void CapacitorApp.addListener('appUrlOpen', async ({ url }) => {
+      try {
+        const callbackUrl = new URL(url)
+        const code = callbackUrl.searchParams.get('code')
+        if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code)
+          if (error) setMessage('تأیید ورود گوگل ناموفق بود: ' + error.message)
+        }
+      } catch (error) {
+        console.error('Google sign-in callback failed', error)
+      }
+    }).then(value => { handle = value })
+    return () => { void handle?.remove() }
+  }, [])
+
   const user = session?.user ?? null
   useEffect(() => {
     const onBack = () => { if (modal) setModal(false); else if (newsDetail) setNewsDetail(null); else if (matchDetail) setMatchDetail(null); else if (playerProfile) setPlayerProfile(null); else if (teamDetail) setTeamDetail(null); else if (activeTournamentId) setActiveTournamentId(''); else if (mobileNav) setMobileNav(false); else if (section === 'settings' && settingsPage !== 'menu') setSettingsPage('menu'); else if (section !== 'overview') { setSection('overview'); setSearch('') } }
@@ -320,7 +338,7 @@ export default function App() {
   async function signInWithGoogle() {
     if (!supabase) { setMessage('اتصال سرور تنظیم نشده است.'); return }
     setBusy(true); setMessage('')
-    const redirectTo = window.location.origin
+    const redirectTo = Capacitor.isNativePlatform() ? 'com.iqsport.islamqala://auth/callback' : window.location.origin
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo, queryParams: { access_type: 'offline', prompt: 'select_account' } }
