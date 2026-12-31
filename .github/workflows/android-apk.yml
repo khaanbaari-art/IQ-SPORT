@@ -53,6 +53,23 @@ jobs:
           mkdir -p android/app
           cp /tmp/iq-sport-google-services.json android/app/google-services.json
           npx cap sync android
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          source = path.read_text(encoding="utf-8")
+          marker = 'android:scheme="com.iqsport.islamqala"'
+          if marker not in source:
+              intent_filter = """
+                  <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data android:scheme="com.iqsport.islamqala" android:host="auth" android:pathPrefix="/callback" />
+                  </intent-filter>
+              """
+              source = source.replace("</activity>", intent_filter + "\n            </activity>", 1)
+              path.write_text(source, encoding="utf-8")
+          PY
           sudo apt-get update
           sudo apt-get install -y imagemagick
           identify public/iconi.png
