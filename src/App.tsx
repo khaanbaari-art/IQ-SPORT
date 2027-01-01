@@ -9,7 +9,7 @@ import { App as CapacitorApp } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
 import { Capacitor } from '@capacitor/core'
 import { PushNotifications } from '@capacitor/push-notifications'
-import { normalizeAfghanPhone, supabase } from './lib/supabase'
+import { supabase } from './lib/supabase'
 
 type Row = Record<string, any>
 type Section = 'overview' | 'myVenue' | 'venues' | 'teams' | 'players' | 'matches' | 'tournaments' | 'bookings' | 'gallery' | 'news' | 'members' | 'settings'
