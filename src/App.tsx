@@ -1,7 +1,7 @@
 import { cloneElement, isValidElement, useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode, type ReactElement } from 'react'
 import {
   ArrowLeft, ArrowRight, CheckCircle2, CalendarDays, Clock, Check, Home, ImagePlus, Newspaper, LogOut, Menu, Moon, Pencil, Plus, Search,
-  ShieldCheck, Sun, Trophy, Users, Volleyball, X, MapPin, Phone, Trash2, UserRound, CreditCard, Star, Bell, Send,
+  ShieldCheck, Sun, Trophy, Users, Volleyball, X, MapPin, Trash2, UserRound, CreditCard, Star, Bell, Send,
   CalendarCheck, Building2, RefreshCw, Shuffle, ListOrdered, Camera, Medal, Settings, MessageCircle, ExternalLink, History, Palette, Languages, LayoutGrid, UserCircle, ChevronLeft, Monitor
 } from 'lucide-react'
 import type { Session, User } from '@supabase/supabase-js'
