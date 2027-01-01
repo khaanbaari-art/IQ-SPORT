@@ -531,3 +531,23 @@ html,body,#root{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
 .venue-map-icon-link{display:inline-grid;place-items:center;width:32px;height:32px;margin-top:5px;border:1px solid var(--line,#e5ebe7);border-radius:10px;background:var(--surface2,#f4f7f4);color:var(--accent,#16764a);text-decoration:none;transition:transform .18s,background .18s}
 .venue-map-icon-link:hover{transform:translateY(-2px);background:var(--surface,#fff)}
 .venue-map-icon-link svg{stroke-width:2.2}
+
+.venue-record-card{cursor:pointer}
+.venue-record-card .record-content{min-width:0}
+.venue-detail-backdrop{z-index:120}
+.venue-detail-modal{width:min(760px,96vw);max-height:min(92vh,900px);overflow:auto;padding:clamp(17px,3vw,28px)}
+.venue-detail-modal .modal-head{position:sticky;top:0;z-index:2;background:var(--surface,#fff);padding-bottom:12px}
+.venue-detail-cover{width:100%;max-height:250px;object-fit:cover;border-radius:16px;margin:5px 0 13px}
+.venue-detail-type{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;margin:8px 0 14px}
+.venue-detail-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 18px}
+.venue-detail-photos:empty{display:none}
+.venue-detail-photos img{width:100%;height:190px;object-fit:cover;border-radius:14px;background:var(--surface2)}
+.venue-detail-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.venue-detail-facts>div{display:grid;gap:5px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);min-width:0}
+.venue-detail-facts small{font-size:11px;color:var(--muted)}
+.venue-detail-facts b{font-size:13px;overflow-wrap:anywhere}
+.venue-detail-description{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px}
+.venue-detail-description p{margin:8px 0 0;color:var(--muted);line-height:1.9;font-size:13px}
+.venue-detail-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.venue-detail-actions .primary-btn,.venue-detail-actions .outline-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 14px}
+@media(max-width:560px){.venue-detail-photos img{height:135px}.venue-detail-facts{gap:7px}.venue-detail-facts>div{padding:10px}.venue-detail-modal{width:100%;max-height:94vh;border-radius:18px 18px 0 0}}
