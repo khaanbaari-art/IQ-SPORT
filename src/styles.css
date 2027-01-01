@@ -507,3 +507,27 @@ html,body,#root{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
 .subscription-expired-screen label{display:block;text-align:right;font-size:13px;font-weight:700;color:#344b45;margin:22px 0 8px}
 .subscription-expired-screen .input-wrap{width:100%;background:#fff}
 .expired-signout{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:15px;padding:10px;border:0;background:transparent;color:#75837f;font-size:12px}
+
+/* Compact tournament table inspired by the supplied standings reference */
+.tournament-full-table{min-width:690px;border-collapse:separate;border-spacing:0 3px;font-size:12px}
+.tournament-full-table th,.tournament-full-table td{padding:8px 7px;vertical-align:middle}
+.tournament-full-table th{font-size:10px;letter-spacing:0}
+.tournament-full-table tbody tr{background:var(--surface2,#f7f9f7)}
+.tournament-full-table tbody td{border-top:1px solid var(--line,#e7ece8);border-bottom:1px solid var(--line,#e7ece8)}
+.tournament-full-table tbody td:first-child{border-inline-start:1px solid var(--line,#e7ece8);border-radius:0 10px 10px 0}
+.tournament-full-table tbody td:last-child{border-inline-end:1px solid var(--line,#e7ece8);border-radius:10px 0 0 10px}
+.standings-rank-cell{width:42px}
+.standings-rank-badge{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f5b400;color:#382800;font-size:13px;font-weight:900;box-shadow:0 2px 5px #b77b001f}
+.standings-rank-badge.first{background:#e9a900;color:#fff}
+.standings-rank-badge.second{background:#d9e0e2;color:#34434a}
+.standings-rank-badge.third{background:#d69a67;color:#fff}
+.tournament-full-table .standings-team-cell{gap:8px;min-width:150px}
+.tournament-full-table .standings-team-logo{width:34px;height:34px;flex-basis:34px;border-radius:9px;background:#fff}
+.tournament-full-table .standings-team-name b{font-size:12px}
+.tournament-full-table .points{font-size:14px;font-weight:900;color:var(--gold,#d6a100)}
+.tournament-full-table .goal-difference{font-weight:800}
+.tournament-full-table .goal-difference.positive{color:#16834a}
+.tournament-full-table .goal-difference.negative{color:#c04444}
+.venue-map-icon-link{display:inline-grid;place-items:center;width:32px;height:32px;margin-top:5px;border:1px solid var(--line,#e5ebe7);border-radius:10px;background:var(--surface2,#f4f7f4);color:var(--accent,#16764a);text-decoration:none;transition:transform .18s,background .18s}
+.venue-map-icon-link:hover{transform:translateY(-2px);background:var(--surface,#fff)}
+.venue-map-icon-link svg{stroke-width:2.2}
