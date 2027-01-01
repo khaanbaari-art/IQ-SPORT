@@ -169,8 +169,10 @@ export default function App() {
           setBusy(false)
           try { await Browser.close() } catch { /* Browser may already be closed by the operating system. */ }
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error('Google sign-in callback failed', error)
+        setBusy(false)
+        setMessage('بازگشت از صفحه گوگل ناموفق بود: ' + (error?.message || 'دوباره تلاش کنید.'))
       }
     }).then(value => { handle = value })
     return () => { void handle?.remove() }
