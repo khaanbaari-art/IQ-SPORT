@@ -551,3 +551,57 @@ html,body,#root{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
 .venue-detail-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
 .venue-detail-actions .primary-btn,.venue-detail-actions .outline-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 14px}
 @media(max-width:560px){.venue-detail-photos img{height:135px}.venue-detail-facts{gap:7px}.venue-detail-facts>div{padding:10px}.venue-detail-modal{width:100%;max-height:94vh;border-radius:18px 18px 0 0}}
+
+/* Standings layout: compact badge, club crest/name, combined goals and points */
+.tournament-full-table{width:100%;min-width:650px;border-collapse:separate;border-spacing:0 3px;font-variant-numeric:tabular-nums}
+.tournament-full-table th,.tournament-full-table td{padding:8px 7px;text-align:center;white-space:nowrap;vertical-align:middle}
+.tournament-full-table th{font-size:11px;font-weight:800;color:var(--muted,#78847e)}
+.tournament-full-table tbody tr{background:var(--surface2,#f7f9f8);height:49px}
+.tournament-full-table tbody td{border-top:1px solid var(--border,#e4eae6);border-bottom:1px solid var(--border,#e4eae6);font-size:13px}
+.tournament-full-table tbody td:first-child{border-inline-start:1px solid var(--border,#e4eae6);border-radius:12px 0 0 12px;width:43px}
+.tournament-full-table tbody td:last-child{border-inline-end:1px solid var(--border,#e4eae6);border-radius:0 12px 12px 0}
+.tournament-full-table .standings-rank-badge{width:30px;height:30px;display:inline-grid;place-items:center;border-radius:50%;background:#f2b400;color:#352600;font-size:13px;font-weight:900}
+.tournament-full-table .standings-rank-badge.first{background:#e9a900;color:white}
+.tournament-full-table .standings-rank-badge.second{background:#dce2e5;color:#34414a}
+.tournament-full-table .standings-rank-badge.third{background:#c99060;color:white}
+.tournament-full-table .standings-team-cell{display:flex;align-items:center;gap:8px;min-width:140px}
+.tournament-full-table .standings-team-logo{width:34px;height:34px;flex:0 0 34px;border-radius:8px;background:#fff;overflow:hidden}
+.tournament-full-table .standings-team-logo img{width:100%;height:100%;object-fit:contain}
+.tournament-full-table .standings-team-name b{font-size:12px;font-weight:850}
+.tournament-full-table .standings-team-name small{font-size:10px}
+.tournament-full-table .goals-cell{direction:ltr;font-weight:800}
+.tournament-full-table .goal-difference{font-weight:850}
+.tournament-full-table .goal-difference.positive{color:#16834a}
+.tournament-full-table .goal-difference.negative{color:#c04444}
+.tournament-full-table .points{font-size:15px;font-weight:950;color:var(--accent,#16835b)}
+.tournament-detail-panel .table-scroll{overflow-x:auto;overscroll-behavior-inline:contain}
+
+/* Full-screen venue profile */
+.venue-detail-page{position:fixed;inset:0;z-index:150;background:var(--bg,#f4f7f5);overflow-y:auto;overscroll-behavior:contain;padding:0 0 max(28px,env(safe-area-inset-bottom));}
+.venue-detail-modal{width:100%;min-height:100%;max-height:none;overflow:visible;margin:0 auto;padding:0 0 32px;border:0;border-radius:0;background:var(--bg,#f4f7f5);box-shadow:none}
+.venue-detail-modal .modal-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:16px clamp(16px,4vw,42px);background:var(--surface,#fff);border-bottom:1px solid var(--border,#e4eae6)}
+.venue-detail-modal .modal-head h2{margin:3px 0 0;font-size:clamp(19px,3vw,27px)}
+.venue-detail-cover{display:block;width:100%;height:clamp(180px,35vw,360px);max-height:none;object-fit:cover;border-radius:0;margin:0}
+.venue-detail-type{margin:18px clamp(16px,4vw,42px);font-size:14px;font-weight:750}
+.venue-detail-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px clamp(16px,4vw,42px) 22px}
+.venue-detail-photos img{width:100%;height:clamp(170px,26vw,290px);object-fit:cover;border-radius:18px;background:var(--surface,#fff);box-shadow:0 5px 20px #13251b12}
+.venue-detail-facts{margin:18px clamp(16px,4vw,42px);grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.venue-detail-facts>div{padding:17px;border-radius:15px;background:var(--surface,#fff);border:1px solid var(--border,#e3eae5);box-shadow:0 3px 14px #13251b08}
+.venue-detail-facts small{font-size:12px}
+.venue-detail-facts b{font-size:15px}
+.venue-detail-description{margin:18px clamp(16px,4vw,42px);padding:18px;border-radius:15px;background:var(--surface,#fff)}
+.venue-detail-actions{margin:20px clamp(16px,4vw,42px)}
+.venue-photo-upload-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.venue-photo-upload-grid .upload-field{min-width:0}
+.venue-photo-upload-grid .upload-field>div{display:flex;align-items:center;gap:10px;padding:14px;border:1px dashed var(--border,#b9c9bf);border-radius:13px;background:var(--surface2,#f7faf8)}
+.venue-photo-upload-grid input[type=file]{width:100%;min-width:0;font-size:12px}
+@media(max-width:560px){
+ .venue-detail-photos{gap:8px;margin-inline:12px}
+ .venue-detail-photos img{height:150px;border-radius:12px}
+ .venue-detail-facts{margin-inline:12px;gap:8px}
+ .venue-detail-facts>div{padding:12px}
+ .venue-detail-facts b{font-size:13px}
+ .venue-detail-description,.venue-detail-actions{margin-inline:12px}
+ .venue-photo-upload-grid{grid-template-columns:1fr}
+ .tournament-full-table{min-width:630px}
+}
