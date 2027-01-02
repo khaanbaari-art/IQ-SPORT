@@ -23,7 +23,8 @@ const formatMatchTimeRange = (value?: string, language: string = 'fa') => {
   const start = new Date(value)
   if (Number.isNaN(start.getTime())) return 'ساعت تعیین نشده'
   const end = new Date(start.getTime() + 60 * 60 * 1000)
-  const format = (date: Date) => date.toLocaleTimeString(language === 'en' ? 'en-US' : 'fa-AF', { hour: 'numeric', minute: '2-digit', hour12: true })
+  const locale = language === 'en' ? 'en-US' : 'fa-AF'
+  const format = (date: Date) => (date.getHours() % 12 || 12).toLocaleString(locale) + ':' + date.getMinutes().toLocaleString(locale, { minimumIntegerDigits: 2, useGrouping: false })
   const period = start.getHours() >= 12 ? (language === 'en' ? 'PM' : 'بعدازظهر') : (language === 'en' ? 'AM' : 'قبل‌ازظهر')
   return format(start) + ' تا ' + format(end) + ' ' + period
 }
