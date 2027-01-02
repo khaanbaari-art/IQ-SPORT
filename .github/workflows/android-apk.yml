@@ -199,8 +199,8 @@ jobs:
           SHA1=$(keytool -list -v -keystore android/app/iqsport-upload-key.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk '/SHA1:/{print $2; exit}')
           if [ -z "$SHA1" ]; then echo "::error::Could not read Android signing SHA-1"; exit 1; fi
           echo "### IQ SPORT Android OAuth SHA-1" >> "$GITHUB_STEP_SUMMARY"
-          echo "`$SHA1`" >> "$GITHUB_STEP_SUMMARY"
-          echo "Package name: `com.iqsport.islamqala`" >> "$GITHUB_STEP_SUMMARY"
+          printf "%s\n" "$SHA1" >> "$GITHUB_STEP_SUMMARY"
+          echo "Package name: com.iqsport.islamqala" >> "$GITHUB_STEP_SUMMARY"
       - name: Configure reliable Maven Central mirror
         working-directory: android
         run: |
