@@ -1097,3 +1097,22 @@ html,body,#root{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
   width:100%;height:100%;object-fit:contain;object-position:center;display:block;padding:5px;box-sizing:border-box
 }
 .team-record-crest,.standings-team-logo,.match-pro-logo,.match-detail-logo{display:grid;place-items:center;overflow:hidden}
+
+
+/* Clean, consistent team list: no colored logo backdrop or logo frame */
+.record-card.team-record-card{display:flex!important;flex-direction:row!important;align-items:center!important;gap:12px!important;min-height:94px!important;padding:12px 14px!important;overflow:hidden!important}
+.team-record-card>.record-content{flex:1;min-width:0;width:100%}
+.team-record-card .team-record-premium{display:flex!important;flex-direction:row!important;align-items:center!important;gap:13px!important;width:100%;min-width:0}
+.team-record-card .team-record-cover,.team-record-card .team-record-watermark{display:none!important}
+.team-record-card .team-record-crest{width:68px!important;height:68px!important;min-width:68px!important;flex:0 0 68px!important;display:grid!important;place-items:center!important;border:0!important;border-radius:15px!important;background:transparent!important;box-shadow:none!important;overflow:hidden!important;color:var(--muted)!important}
+.team-record-card .team-record-crest img{width:100%!important;height:100%!important;display:block!important;object-fit:contain!important;object-position:center!important;padding:0!important;border:0!important;border-radius:15px!important;background:transparent!important;box-shadow:none!important}
+.team-record-card .team-record-bottom{flex:1!important;min-width:0!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:9px!important;padding:0!important}
+.team-record-card .team-record-bottom>div{flex:1;min-width:0}
+.team-record-card .team-record-bottom b{font-size:14px;line-height:1.6}
+.team-record-card .team-record-bottom small{font-size:10px}
+.team-record-card .team-record-bottom .team-open-hint{font-size:10px}
+.team-record-card .team-record-star{width:39px!important;height:39px!important;flex:0 0 39px!important;border-radius:13px!important}
+.team-record-card .record-actions{position:static!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:5px!important;flex:none!important;padding:0!important;background:transparent!important}
+.news-record-card .record-actions{display:flex!important;align-items:center!important;gap:6px!important;flex:none!important;opacity:1!important;visibility:visible!important}
+.news-record-card .record-actions button{width:36px!important;height:36px!important;display:grid!important;place-items:center!important;border-radius:11px!important;background:var(--surface2)!important}
+@media(max-width:420px){.team-record-card .team-record-crest{width:58px!important;height:58px!important;min-width:58px!important;flex-basis:58px!important}.team-record-card{padding:10px 11px!important;gap:8px!important}}
