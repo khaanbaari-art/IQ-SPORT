@@ -1116,3 +1116,27 @@ html,body,#root{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
 .news-record-card .record-actions{display:flex!important;align-items:center!important;gap:6px!important;flex:none!important;opacity:1!important;visibility:visible!important}
 .news-record-card .record-actions button{width:36px!important;height:36px!important;display:grid!important;place-items:center!important;border-radius:11px!important;background:var(--surface2)!important}
 @media(max-width:420px){.team-record-card .team-record-crest{width:58px!important;height:58px!important;min-width:58px!important;flex-basis:58px!important}.team-record-card{padding:10px 11px!important;gap:8px!important}}
+
+
+/* Team fan-follow panel */
+.team-fan-panel{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:16px 0;padding:17px 18px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(135deg,var(--surface),var(--surface2))}
+.team-fan-panel h3,.match-prediction-heading h3{margin:3px 0 5px;font-size:16px}
+.team-fan-count{display:block;color:var(--muted);font-size:13px}
+.team-follow-btn{min-width:142px;justify-content:center;white-space:nowrap}
+.team-follow-btn.following{background:var(--surface);color:var(--primary);border:1px solid var(--primary)}
+/* Match prediction panel */
+.match-prediction-panel{margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:21px;background:var(--surface2)}
+.match-prediction-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.match-prediction-heading>b{font-size:12px;color:var(--primary);white-space:nowrap}
+.prediction-bars{display:grid;gap:13px}
+.prediction-bars>div>span{display:flex;justify-content:space-between;gap:10px;font-size:12px;font-weight:750;margin-bottom:6px}
+.prediction-bars>div>span b{color:var(--primary);font-variant-numeric:tabular-nums}
+.prediction-bars i{height:9px;display:block;overflow:hidden;border-radius:20px;background:var(--line)}
+.prediction-bars i em{height:100%;display:block;border-radius:20px;background:linear-gradient(90deg,#18765a,#40b28a);transition:width .3s ease}
+.prediction-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+.prediction-options button{min-height:46px;padding:9px 7px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--text);font-size:12px;font-weight:800}
+.prediction-options button:disabled{opacity:.6}
+.prediction-options button:active{transform:scale(.97)}
+.prediction-locked{display:flex;align-items:flex-start;gap:8px;margin-top:16px;padding:12px;border-radius:13px;background:rgba(34,145,94,.10);color:var(--primary);font-size:12px;font-weight:750;line-height:1.8}
+.prediction-locked svg{flex:none;margin-top:2px}
+@media(max-width:390px){.team-fan-panel{align-items:flex-start;flex-direction:column}.team-follow-btn{width:100%}.prediction-options{gap:5px}.prediction-options button{font-size:11px}}
