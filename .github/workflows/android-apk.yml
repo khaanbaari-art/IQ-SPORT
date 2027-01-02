@@ -57,6 +57,16 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
+          path = Path("android/build.gradle")
+          source = path.read_text(encoding="utf-8")
+          source, count = re.subn(r'(com\.android\.tools\.build:gradle:)8\.7\.2', r'\g<1>8.9.1', source, count=1)
+          if count != 1:
+              raise SystemExit("Could not upgrade Android Gradle Plugin to 8.9.1")
+          path.write_text(source, encoding="utf-8")
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
           path = Path("android/variables.gradle")
           source = path.read_text(encoding="utf-8")
           source, count = re.subn(r'(?m)^(\s*compileSdkVersion\s*=\s*)35\s*$', r'\g<1>36', source, count=1)
