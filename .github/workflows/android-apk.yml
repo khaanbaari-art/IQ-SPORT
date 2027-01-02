@@ -23,6 +23,7 @@ jobs:
     env:
       VITE_SUPABASE_URL: https://yumwvgwrlubacegbhjhq.supabase.co
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_OigtlboIsS397X7DhWft7A_K94llq6w
+      VITE_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -123,6 +124,16 @@ jobs:
           with open(path, "w", encoding="utf-8") as f:
               f.write(source)
           PY
+      - name: Show Google OAuth signing fingerprint
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          SHA1=$(keytool -list -v -keystore android/app/iqsport-upload-key.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk '/SHA1:/{print $2; exit}')
+          if [ -z "$SHA1" ]; then echo "::error::Could not read Android signing SHA-1"; exit 1; fi
+          echo "### IQ SPORT Android OAuth SHA-1" >> "$GITHUB_STEP_SUMMARY"
+          echo "`$SHA1`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Package name: `com.iqsport.islamqala`" >> "$GITHUB_STEP_SUMMARY"
       - name: Configure reliable Maven Central mirror
         working-directory: android
         run: |
