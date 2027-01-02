@@ -1189,7 +1189,7 @@ export default function App() {
       <div className="side-brand"><div className="side-logo"><img src="/iconi.png" alt="IQ SPORT"/></div><div><b>IQ SPORT</b><small>ISLAM QALA</small></div><button className="close-nav" onClick={() => setMobileNav(false)}><X/></button></div>
       <div className="side-caption">مدیریت سامانه</div>
       <nav>{sideNav.map(key => { const Icon = icons[key]; return <button key={key} className={section === key ? 'nav-item active' : 'nav-item'} onClick={() => openSection(key)}><Icon size={19}/><span>{displayLabels[key]}</span>{key === 'teams' && <small>{count('teams')}</small>}</button> })}</nav>
-      <div className="side-bottom"><div className="user-mini"><div className="avatar">{(profile?.full_name || 'ک').slice(0,1)}</div><div><b>{profile?.full_name || 'کاربر'}</b><small>{isAdmin ? 'مدیر کل سامانه' : 'حساب کاربری'}</small></div></div><button className="side-logout" onClick={() => supabase?.auth.signOut()}><LogOut size={17}/> خروج از حساب</button></div>
+      <div className="side-bottom"><div className="user-mini"><div className="avatar">{(profile?.full_name || 'ک').slice(0,1)}</div><div><b>{profile?.full_name || 'کاربر'}</b><small>{isSuper ? 'مدیر کل سامانه' : isAdmin ? 'مدیر سامانه' : 'حساب کاربری'}</small></div></div><button className="side-logout" onClick={() => supabase?.auth.signOut()}><LogOut size={17}/> خروج از حساب</button></div>
     </aside>
     {mobileNav && <button className="nav-scrim" onClick={() => setMobileNav(false)} aria-label="بستن فهرست"/>}
     <section className="main-area">
