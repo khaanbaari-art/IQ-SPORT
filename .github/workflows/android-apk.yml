@@ -59,7 +59,12 @@ jobs:
           import re
           path = Path("android/variables.gradle")
           source = path.read_text(encoding="utf-8")
-          source, count = re.subn(r'(?m)^(\\s*compileSdkVersion\\s*=\\s*)35\\s*
+          source, count = re.subn(r'(?m)^(\s*compileSdkVersion\s*=\s*)35\s*$', r'\g<1>36', source, count=1)
+          if count != 1:
+              raise SystemExit("Could not update generated Android compileSdkVersion to 36")
+          path.write_text(source, encoding="utf-8")
+          PY
+          python3 - <<'PY'
           from pathlib import Path
           import re
           matches = list(Path("android/app/src/main/java").rglob("MainActivity.java"))
@@ -106,45 +111,6 @@ jobs:
           """
           path.write_text(source, encoding="utf-8")
           PY
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path("android/app/src/main/AndroidManifest.xml")
-          source = path.read_text(encoding="utf-8")
-          marker = 'android:scheme="com.iqsport.islamqala"'
-          if marker not in source:
-              intent_filter = """
-                  <intent-filter>
-                      <action android:name="android.intent.action.VIEW" />
-                      <category android:name="android.intent.category.DEFAULT" />
-                      <category android:name="android.intent.category.BROWSABLE" />
-                      <data android:scheme="com.iqsport.islamqala" android:host="auth" android:pathPrefix="/callback" />
-                  </intent-filter>
-              """
-              source = source.replace("</activity>", intent_filter + "\n            </activity>", 1)
-              path.write_text(source, encoding="utf-8")
-          PY
-          sudo apt-get update
-          sudo apt-get install -y imagemagick
-          identify public/iconi.png
-          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-            case "$density" in mdpi) size=48;; hdpi) size=72;; xhdpi) size=96;; xxhdpi) size=144;; xxxhdpi) size=192;; esac
-            mkdir -p "android/app/src/main/res/mipmap-$density"
-            magick public/iconi.png -filter Lanczos -resize ${size}x${size}! "android/app/src/main/res/mipmap-$density/ic_launcher.png"
-            cp "android/app/src/main/res/mipmap-$density/ic_launcher.png" "android/app/src/main/res/mipmap-$density/ic_launcher_round.png"
-            cp "android/app/src/main/res/mipmap-$density/ic_launcher.png" "android/app/src/main/res/mipmap-$density/ic_launcher_foreground.png"
-          done
-      - name: Configure stable Android signing and version
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
-            echo "::error::Set the four stable Android signing secrets before building an update-safe APK."
-            exit 1
-          fi
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/iqsport-upload-key.jks
           python3 - <<'PY'
           import os, re
           path = "android/app/build.gradle"
