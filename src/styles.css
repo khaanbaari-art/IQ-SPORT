@@ -1048,3 +1048,38 @@ html,body,#root{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
 .team-profile-contact small{font-size:10px;color:var(--muted)}
 .team-profile-contact b{font-size:12px}
 @media(max-width:560px){.team-profile-cover{min-height:190px;gap:14px;padding:20px 16px}.team-profile-crest{width:86px;height:86px;border-radius:22px}.team-profile-leadership{grid-template-columns:1fr}.team-profile-summary>div{padding:10px 5px}.team-profile-summary small{font-size:9px}.team-profile-summary b{font-size:16px}.team-upcoming-match{grid-template-columns:minmax(0,1fr) 78px minmax(0,1fr)}}
+
+
+/* Rebuild team list cards in the existing record-card layout */
+.record-card.team-record-card{position:relative;display:block!important;width:100%;min-width:0;min-height:0;padding:0!important;overflow:hidden;align-items:stretch!important;border-radius:17px!important;background:var(--surface);box-shadow:0 5px 18px #102c2010}
+.team-record-card>.record-content{display:block!important;width:100%;min-width:0;max-width:100%;padding:0!important}
+.team-record-card .team-record-premium{display:flex;align-items:center;gap:13px;width:100%;min-width:0;padding:12px 14px;box-sizing:border-box}
+.team-record-card .team-record-cover{width:76px;height:76px;flex:0 0 76px;border-radius:15px;background:radial-gradient(circle at 40% 20%,#318568,#10513e 65%,#082d25);overflow:hidden}
+.team-record-card .team-record-watermark{font-size:70px;inset:auto 3px -18px auto}
+.team-record-card .team-record-crest{width:62px;height:62px;border-radius:14px;box-shadow:0 4px 12px #001b1440}
+.team-record-card .team-record-crest img{padding:4px}
+.team-record-card .team-record-cover>.pill{font-size:0;padding:0;width:8px;height:8px;min-width:8px;border-radius:50%;top:6px;inset-inline-start:6px;border:1px solid #fff}
+.team-record-card .team-record-bottom{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:9px;padding:0}
+.team-record-card .team-record-bottom>div{flex:1;min-width:0}
+.team-record-card .team-record-bottom b{font-size:14px;line-height:1.5}
+.team-record-card .team-record-bottom small{font-size:10px;line-height:1.7;white-space:normal}
+.team-record-card .team-record-bottom .team-open-hint{font-size:10px;margin-top:3px}
+.team-record-card>.record-actions{position:absolute;top:7px;inset-inline-end:7px;z-index:2;display:flex;gap:4px;padding:3px;border-radius:10px;background:color-mix(in srgb,var(--surface) 88%,transparent)}
+.team-record-card>.record-actions button{width:29px;height:29px;border-radius:8px}
+.team-record-card .team-record-star{width:42px;height:42px;border:1px solid var(--line);border-radius:14px;background:var(--surface2);color:#8d9b94;box-shadow:0 2px 8px #0000000a}
+.team-record-card .team-record-star.active{background:#fff0f1;border-color:#f1c4ca;color:#d84a5d}
+.team-record-card .team-record-star:active{transform:scale(.9)}
+.team-result-row{width:100%;display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:9px;padding:11px 2px;border-top:1px solid var(--line);background:transparent;color:var(--text);text-align:right}
+.team-result-status{font-size:10px;font-weight:900;padding:5px 7px;border-radius:8px;text-align:center}
+.team-result-status.win{background:#e4f5e9;color:#168348}
+.team-result-status.loss{background:#fde9e9;color:#cf3e46}
+.team-result-status.draw{background:#eef0f1;color:#68757a}
+.team-result-opponent{display:flex;align-items:center;gap:8px;min-width:0}
+.team-result-opponent img,.team-result-opponent svg{width:27px;height:27px;object-fit:contain;flex:none}
+.team-result-opponent b{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team-result-score{direction:ltr;font-size:15px;font-weight:950;font-variant-numeric:tabular-nums}
+.team-result-score.win{color:#168348}
+.team-result-score.loss{color:#cf3e46}
+.team-result-score.draw{color:#68757a}
+.team-result-row>small{grid-column:2/-1;color:var(--muted);font-size:9px;margin-top:-5px}
+@media(max-width:420px){.team-record-card .team-record-premium{gap:9px;padding:10px}.team-record-card .team-record-cover{width:62px;height:62px;flex-basis:62px}.team-record-card .team-record-crest{width:52px;height:52px}.team-record-card .team-record-bottom b{font-size:12px}.team-record-card .team-record-star{width:36px;height:36px}}
