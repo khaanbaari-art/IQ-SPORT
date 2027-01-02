@@ -56,6 +56,53 @@ jobs:
           npx cap sync android
           python3 - <<'PY'
           from pathlib import Path
+          import re
+          matches = list(Path("android/app/src/main/java").rglob("MainActivity.java"))
+          if len(matches) != 1:
+              raise SystemExit(f"Expected one generated MainActivity.java, found {len(matches)}")
+          path = matches[0]
+          package = re.search(r"^package\\s+([\\w.]+);", path.read_text(encoding="utf-8"), re.M)
+          if not package:
+              raise SystemExit("Could not determine MainActivity package")
+          source = f"""package {package.group(1)};
+
+          import android.content.Intent;
+          import android.util.Log;
+          import com.getcapacitor.BridgeActivity;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginHandle;
+          import ee.forgr.capacitor.social.login.GoogleProvider;
+          import ee.forgr.capacitor.social.login.ModifiedMainActivityForSocialLoginPlugin;
+          import ee.forgr.capacitor.social.login.SocialLoginPlugin;
+
+          public class MainActivity extends BridgeActivity implements ModifiedMainActivityForSocialLoginPlugin {{
+              @Override
+              public void onActivityResult(int requestCode, int resultCode, Intent data) {{
+                  super.onActivityResult(requestCode, resultCode, data);
+                  if (requestCode >= GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MIN
+                      && requestCode < GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MAX) {{
+                      PluginHandle handle = getBridge().getPlugin("SocialLogin");
+                      if (handle == null) {{
+                          Log.i("Google Activity Result", "SocialLogin plugin handle is null");
+                          return;
+                      }}
+                      Plugin plugin = handle.getInstance();
+                      if (!(plugin instanceof SocialLoginPlugin)) {{
+                          Log.i("Google Activity Result", "SocialLogin plugin instance has unexpected type");
+                          return;
+                      }}
+                      ((SocialLoginPlugin) plugin).handleGoogleLoginIntent(requestCode, data);
+                  }}
+              }}
+
+              @Override
+              public void IHaveModifiedTheMainActivityForTheUseWithSocialLoginPlugin() {{}}
+          }}
+          """
+          path.write_text(source, encoding="utf-8")
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
           path = Path("android/app/src/main/AndroidManifest.xml")
           source = path.read_text(encoding="utf-8")
           marker = 'android:scheme="com.iqsport.islamqala"'
