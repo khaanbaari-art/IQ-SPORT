@@ -61,7 +61,7 @@ jobs:
           if len(matches) != 1:
               raise SystemExit(f"Expected one generated MainActivity.java, found {len(matches)}")
           path = matches[0]
-          package = re.search(r"^package\\s+([\\w.]+);", path.read_text(encoding="utf-8"), re.M)
+          package = re.search(r"^package\s+([\w.]+);", path.read_text(encoding="utf-8"), re.M)
           if not package:
               raise SystemExit("Could not determine MainActivity package")
           source = f"""package {package.group(1)};
