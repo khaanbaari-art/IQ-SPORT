@@ -19,7 +19,7 @@ jobs:
   build-apk:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
     env:
       VITE_SUPABASE_URL: https://yumwvgwrlubacegbhjhq.supabase.co
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_OigtlboIsS397X7DhWft7A_K94llq6w
@@ -235,3 +235,12 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish official Release 1.0 APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0
+          name: IQ SPORT 1.0
+          make_latest: true
+          files: android/app/build/outputs/apk/release/app-release.apk
+          fail_on_unmatched_files: true
