@@ -271,16 +271,17 @@ export default function App() {
     return () => { window.removeEventListener('popstate', onBack); window.removeEventListener('keydown', onKey); void nativeHandle?.remove() }
   }, [modal, newsDetail, matchDetail, playerProfile, teamDetail, venueDetail, activeTournamentId, mobileNav, section, settingsPage])
   useEffect(() => {
-    if (!supabase) return
+    const client = supabase
+    if (!client) return
     let active = true
-    void supabase.from('app_public_settings').select('setting_value').eq('setting_key','update_notice').maybeSingle().then(({data,error}) => {
+    void client.from('app_public_settings').select('setting_value').eq('setting_key','update_notice').maybeSingle().then(({data,error}) => {
       if (active && !error) setUpdateNoticeEnabled(data?.setting_value?.enabled === true)
     })
-    const channel = supabase.channel('iq-update-notice').on('postgres_changes',{event:'*',schema:'public',table:'app_public_settings',filter:'setting_key=eq.update_notice'},payload => {
+    const channel = client.channel('iq-update-notice').on('postgres_changes',{event:'*',schema:'public',table:'app_public_settings',filter:'setting_key=eq.update_notice'},payload => {
       const next = (payload.new as Row | undefined)?.setting_value
       if (next) setUpdateNoticeEnabled(next.enabled === true)
     }).subscribe()
-    return () => { active = false; void supabase.removeChannel(channel) }
+    return () => { active = false; void client.removeChannel(channel) }
   }, [])
 
   const saveUpdateNotice = async (enabled: boolean) => {
