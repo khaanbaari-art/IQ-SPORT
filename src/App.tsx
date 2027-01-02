@@ -201,7 +201,7 @@ export default function App() {
   }, [session?.user?.id, session?.user?.app_metadata?.provider, session?.user?.user_metadata?.iq_password_setup_complete])
 
   useEffect(() => {
-    if (!teamDetail?.id) { setTeamFollowers([]); return }
+    if (!supabase || !teamDetail?.id) { setTeamFollowers([]); return }
     let active = true
     void supabase.from('team_followers').select('user_id').eq('team_id', teamDetail.id).then(({data:rows,error}) => {
       if (active && !error) setTeamFollowers(rows || [])
@@ -210,7 +210,7 @@ export default function App() {
   }, [teamDetail?.id])
 
   useEffect(() => {
-    if (!matchDetail?.id) { setMatchPredictions([]); return }
+    if (!supabase || !matchDetail?.id) { setMatchPredictions([]); return }
     let active = true
     void supabase.from('match_predictions').select('user_id,prediction').eq('match_id', matchDetail.id).then(({data:rows,error}) => {
       if (active && !error) setMatchPredictions(rows || [])
@@ -219,7 +219,7 @@ export default function App() {
   }, [matchDetail?.id])
 
   const toggleTeamFollow = async () => {
-    if (!user || !teamDetail || followBusy) return
+    if (!supabase || !user || !teamDetail || followBusy) return
     setFollowBusy(true)
     try {
       const already = teamFollowers.some(row => row.user_id === user.id)
@@ -237,7 +237,7 @@ export default function App() {
   }
 
   const submitMatchPrediction = async (prediction: 'home'|'draw'|'away') => {
-    if (!user || !matchDetail || predictionBusy || matchPredictions.some(row => row.user_id === user.id)) return
+    if (!supabase || !user || !matchDetail || predictionBusy || matchPredictions.some(row => row.user_id === user.id)) return
     if (matchDetail.status === 'completed' || matchDetail.status === 'live' || new Date(matchDetail.kickoff_at).getTime() <= Date.now()) {
       setNotice('مهلت پیش‌بینی این مسابقه به پایان رسیده است.')
       return
