@@ -6,10 +6,13 @@ import {
 } from 'lucide-react'
 import type { Session, User } from '@supabase/supabase-js'
 import { App as CapacitorApp } from '@capacitor/app'
-import { Browser } from '@capacitor/browser'
+import { SocialLogin } from '@capgo/capacitor-social-login'
 import { Capacitor } from '@capacitor/core'
 import { PushNotifications } from '@capacitor/push-notifications'
 import { supabase } from './lib/supabase'
+
+const GOOGLE_WEB_CLIENT_ID = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID || ''
+let nativeGoogleLoginInitialized = false
 
 type Row = Record<string, any>
 type Section = 'overview' | 'myVenue' | 'venues' | 'teams' | 'players' | 'matches' | 'tournaments' | 'bookings' | 'gallery' | 'news' | 'members' | 'settings'
@@ -153,30 +156,6 @@ export default function App() {
     setFullName(String(current.user_metadata?.full_name || current.user_metadata?.name || ''))
     setGooglePasswordSetup(current.app_metadata?.provider === 'google' && current.user_metadata?.iq_password_setup_complete !== true)
   }, [session?.user?.id, session?.user?.app_metadata?.provider, session?.user?.user_metadata?.iq_password_setup_complete])
-
-  useEffect(() => {
-    if (!Capacitor.isNativePlatform() || !supabase) return
-    const authClient = supabase
-    let handle: { remove: () => Promise<void> } | undefined
-    void CapacitorApp.addListener('appUrlOpen', async ({ url }) => {
-      try {
-        const callbackUrl = new URL(url)
-        const code = callbackUrl.searchParams.get('code')
-        if (code) {
-          const { error } = await authClient.auth.exchangeCodeForSession(code)
-          if (error) setMessage('تأیید ورود گوگل ناموفق بود: ' + error.message)
-          else setMessage('ورود با گوگل موفق بود.')
-          setBusy(false)
-          try { await Browser.close() } catch { /* Browser may already be closed by the operating system. */ }
-        }
-      } catch (error: any) {
-        console.error('Google sign-in callback failed', error)
-        setBusy(false)
-        setMessage('بازگشت از صفحه گوگل ناموفق بود: ' + (error?.message || 'دوباره تلاش کنید.'))
-      }
-    }).then(value => { handle = value })
-    return () => { void handle?.remove() }
-  }, [])
 
   const user = session?.user ?? null
   useEffect(() => {
@@ -345,25 +324,50 @@ export default function App() {
 
   async function signInWithGoogle() {
     if (!supabase) { setMessage('اتصال سرور تنظیم نشده است.'); return }
-    setBusy(true); setMessage('')
-    const redirectTo = Capacitor.isNativePlatform() ? 'com.iqsport.islamqala://auth/callback' : window.location.origin
-    const native = Capacitor.isNativePlatform()
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo,
-        skipBrowserRedirect: native,
-        queryParams: { access_type: 'offline', prompt: 'select_account' }
+    setBusy(true)
+    setMessage('')
+    try {
+      if (Capacitor.isNativePlatform()) {
+        if (!GOOGLE_WEB_CLIENT_ID) {
+          throw new Error('شناسه Web Client گوگل برای نسخه اندروید تنظیم نشده است.')
+        }
+        if (!nativeGoogleLoginInitialized) {
+          await SocialLogin.initialize({
+            google: {
+              webClientId: GOOGLE_WEB_CLIENT_ID,
+              mode: 'online'
+            }
+          })
+          nativeGoogleLoginInitialized = true
+        }
+        const response = await SocialLogin.login({
+          provider: 'google',
+          options: {}
+        })
+        const googleResult = response.result as { responseType?: string; idToken?: string }
+        if (googleResult.responseType !== 'online' || !googleResult.idToken) {
+          throw new Error('گوگل توکن ورود را برنگرداند. تنظیمات OAuth را بررسی کنید.')
+        }
+        const { error } = await supabase.auth.signInWithIdToken({
+          provider: 'google',
+          token: googleResult.idToken
+        })
+        if (error) throw error
+        setMessage('ورود با گوگل موفق بود.')
+      } else {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo: window.location.origin,
+            queryParams: { access_type: 'offline', prompt: 'select_account' }
+          }
+        })
+        if (error) throw error
       }
-    })
-    if (error) { setBusy(false); setMessage('ورود با گوگل انجام نشد: ' + error.message); return }
-    if (native && data.url) {
-      try {
-        await Browser.open({ url: data.url, presentationStyle: 'popover' })
-      } catch (openError: any) {
-        setBusy(false)
-        setMessage('بازکردن صفحه انتخاب حساب گوگل ناموفق بود: ' + (openError?.message || 'دوباره تلاش کنید.'))
-      }
+    } catch (error: any) {
+      console.error('Google sign-in failed', error)
+      setMessage('ورود با گوگل انجام نشد: ' + (error?.message || 'دوباره تلاش کنید.'))
+      setBusy(false)
     }
   }
 
