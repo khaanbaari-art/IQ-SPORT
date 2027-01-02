@@ -761,7 +761,46 @@ export default function App() {
       if (resultPhoto) update.best_player_photo_url = await uploadMedia(resultPhoto, resultMatch.venue_id)
       const { error } = await supabase.from('matches').update(update).eq('id', resultMatch.id)
       if (error) throw error
-      setResultModal(false); setMatchDetail(null); setResultPhoto(null); setNotice('نتیجه ثبت شد و مسابقه به‌صورت خودکار پایان‌یافته شد.')
+
+      // Keep only the latest three completed friendly matches for both teams.
+      // Tournament matches (any non-null tournament_id) are never considered or deleted.
+      let removedFriendlyCount = 0
+      if (!lockedTournamentId) {
+        try {
+          const { data: friendlyRows, error: friendlyError } = await supabase
+            .from('matches').select('id, home_team_id, away_team_id, kickoff_at')
+            .eq('status', 'completed').is('tournament_id', null)
+            .order('kickoff_at', { ascending: false })
+          if (friendlyError) throw friendlyError
+          const rows = (friendlyRows || []) as Row[]
+          const obsoleteIds = rows.filter(oldMatch => {
+            if (oldMatch.id === resultMatch.id) return false
+            const oldTime = new Date(oldMatch.kickoff_at || 0).getTime()
+            if (!Number.isFinite(oldTime)) return false
+            const newerForHome = rows.filter(candidate =>
+              candidate.id !== oldMatch.id && new Date(candidate.kickoff_at || 0).getTime() > oldTime &&
+              [candidate.home_team_id, candidate.away_team_id].includes(oldMatch.home_team_id)
+            ).length
+            const newerForAway = rows.filter(candidate =>
+              candidate.id !== oldMatch.id && new Date(candidate.kickoff_at || 0).getTime() > oldTime &&
+              [candidate.home_team_id, candidate.away_team_id].includes(oldMatch.away_team_id)
+            ).length
+            return newerForHome >= 3 && newerForAway >= 3
+          }).map(oldMatch => oldMatch.id)
+          if (obsoleteIds.length) {
+            const { data: deletedRows, error: deleteError } = await supabase
+              .from('matches').delete().in('id', obsoleteIds).select('id')
+            if (deleteError) throw deleteError
+            removedFriendlyCount = deletedRows?.length || 0
+          }
+        } catch (cleanupError) {
+          console.warn('Friendly match history cleanup skipped:', cleanupError)
+        }
+      }
+      setResultModal(false); setMatchDetail(null); setResultPhoto(null)
+      setNotice(removedFriendlyCount
+        ? 'نتیجه ثبت شد؛ ' + removedFriendlyCount + ' بازی دوستانه قدیمی پس از ثبت سه بازی جدیدتر پاک شد.'
+        : 'نتیجه مسابقه با موفقیت ثبت شد.')
       await refresh()
     } catch (error: any) { setFormError(prettyError(error)) }
     finally { setResultBusy(false) }
@@ -1074,7 +1113,7 @@ export default function App() {
     <section className="main-area">
       <header className="dash-topbar"><button className="menu-btn" onClick={() => setMobileNav(true)}><Menu/></button><div className="crumb"><span>IQ SPORT</span><b>/</b>{displayLabels[section]}</div><div className="top-date" dir="rtl">{solarToday()}</div><div className="top-actions"><button className="icon-btn subscription-top-icon" title="اعلانات" onClick={() => setShowNotifications(true)}><Bell size={21}/>{notifications.some(n=>!n.read_at)&&<i className="notification-dot"/>}</button><button className="icon-btn subscription-top-icon" title="اعتبار اشتراک" onClick={() => setShowSubscriptionCard(true)}><CreditCard size={21}/></button><button className="icon-btn" title={tr('تازه‌سازی','Refresh')} onClick={refresh}><RefreshCw size={21}/></button><button className="icon-btn" title={tr('تغییر حالت','Toggle appearance')} onClick={() => setDark(!dark)}>{dark ? <Sun size={21}/> : <Moon size={21}/>}</button><div className="top-avatar">{(profile?.full_name || 'ک').slice(0,1)}</div></div></header>
       <div className="page-content">
-        {notice && <div className="toast-note"><Check size={16}/>{notice}<button onClick={() => setNotice('')}><X size={15}/></button></div>}
+        {notice && <div className="toast-overlay" role="status" aria-live="polite"><div className="toast-note"><Check size={19}/><span>{notice}</span><button aria-label="بستن پیام" onClick={() => setNotice('')}><X size={17}/></button></div></div>}
         <div className="page-heading"><div><span className="eyebrow">سامانه هوشمند فوتبال اسلام‌قلعه</span><h1>{displayLabels[section]}</h1><p>{sectionSubtitle[section]}</p></div>{section !== 'overview' && allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={18}/> ثبت مورد جدید</button>}</div>
 
         {section === 'settings' ? <div className="settings-area">
