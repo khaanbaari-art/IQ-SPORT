@@ -285,7 +285,7 @@ export default function App() {
   }, [])
 
   const saveUpdateNotice = async (enabled: boolean) => {
-    if (!supabase || !isSuper || updateNoticeBusy) return
+    if (!supabase || !isAdmin || updateNoticeBusy) return
     setUpdateNoticeBusy(true)
     const {error} = await supabase.from('app_public_settings').upsert({setting_key:'update_notice',setting_value:{enabled},updated_at:new Date().toISOString(),updated_by:user?.id},{onConflict:'setting_key'})
     if (error) setNotice(prettyError(error))
@@ -1040,7 +1040,7 @@ export default function App() {
     setNotice(active ? 'تیم از علاقه‌مندی‌ها حذف شد.' : 'تیم به علاقه‌مندی‌ها اضافه شد؛ مسابقاتش بالاتر نمایش داده می‌شود.')
   }
   async function sendAnnouncement() {
-    if (!supabase || !user || !isSuper || !announcementTitle.trim() || !announcementBody.trim()) return
+    if (!supabase || !user || !isAdmin || !announcementTitle.trim() || !announcementBody.trim()) return
     setAnnouncementBusy(true)
     let recipientIds = profiles.filter(p => p.role !== 'super_admin').map(p => p.id)
     if (notificationAudience === 'team') {
