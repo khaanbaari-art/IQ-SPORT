@@ -1111,6 +1111,7 @@ export default function App() {
       <h2>{mode === 'login' ? 'خوش آمدید' : 'ساخت حساب جدید'}</h2>
       <p className="form-sub">{mode === 'login' ? 'برای ادامه، وارد حساب خود شوید.' : 'اطلاعات خود را برای ایجاد حساب وارد کنید.'}</p>
       <div className="mode-switch"><button className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setMessage('') }}>ورود</button><button className={mode === 'register' ? 'active' : ''} onClick={() => { setMode('register'); setMessage('') }}>ثبت‌نام</button></div>
+      <a className="google-auth-btn" href="https://qfknyttn9fq31gnc.public.blob.vercel-storage.com/IQ-SPORT.apk" target="_blank" rel="noopener noreferrer" download="IQ-SPORT.apk">دانلود مستقیم برنامه اندروید (APK)</a>
       <button type="button" className="google-auth-btn" onClick={() => void signInWithGoogle()} disabled={busy}>
         <svg className="google-brand-mark" viewBox="0 0 24 24" role="img" aria-label="Google" focusable="false">
           <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.05 5.05 0 0 1-2.2 3.31v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.09z"/>
