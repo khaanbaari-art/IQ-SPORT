@@ -354,10 +354,10 @@ export default function App() {
       if (created.error) console.error('profile creation', created.error)
     }
     setProfile(currentProfile)
-    const membershipRequest = currentProfile?.role === 'admin'
+    const membershipRequest = (currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin')
       ? supabase.from('venue_members').select('*')
       : supabase.from('venue_members').select('*').eq('user_id', currentUser.id)
-    const profileRequest = currentProfile?.role === 'admin'
+    const profileRequest = (currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin')
       ? supabase.from('profiles').select('*').order('full_name')
       : supabase.from('profiles').select('*').eq('id', currentUser.id)
     const [v, t, p, tr, ma, b, g, vm, tt, pr, nw] = await Promise.all([
@@ -383,7 +383,7 @@ export default function App() {
     setFavoriteTeamIds((favoriteResult.data || []).map((item: Row) => item.team_id))
     const notificationResult = await supabase.from('user_notifications').select('*').eq('user_id', currentUser.id).or('scheduled_for.is.null,scheduled_for.lte.' + new Date().toISOString()).order('created_at', { ascending: false }).limit(40)
     setNotifications(notificationResult.data || [])
-    if (currentProfile?.role === 'admin') {
+    if ((currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin')) {
       const historyResult = await supabase.from('user_notifications').select('*').order('created_at', { ascending: false }).limit(60)
       setNotificationHistory(historyResult.data || [])
     }
