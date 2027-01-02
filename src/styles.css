@@ -940,3 +940,42 @@ html,body,#root{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
 .match-detail-logo img,.match-pro-logo img,.home-team-badge img{width:100%;height:100%;object-fit:contain;padding:0!important;border-radius:0!important}
 .match-detail-logo>svg{width:70%;height:70%;color:var(--accent)}
 .home-fixture-kind{font-size:10px!important;font-weight:800;color:var(--gold)!important;padding:3px 8px;border:1px solid var(--line);border-radius:20px;background:var(--surface-2)}
+
+
+/* Fast, responsive touch feedback */
+.dashboard button,.dashboard a,.dashboard [role="button"]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.dashboard button{transition:background-color .14s ease,border-color .14s ease,box-shadow .14s ease,transform .12s ease}
+.dashboard button:active{transform:scale(.975)}
+.dashboard button:focus-visible,.dashboard a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(hover:hover) and (pointer:fine){.dashboard button:hover{transition-duration:.12s}}
+.match-venue-filter{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 11px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);flex:0 1 230px}
+.match-venue-filter select{min-width:0;flex:1;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:12px}
+.my-venue-match-groups{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.my-venue-match-groups>section{min-width:0;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.my-venue-match-groups h3{display:flex;align-items:center;gap:7px;margin:0 0 9px;font-size:12px}
+.my-venue-match-groups h3 svg{color:var(--accent)}
+.my-venue-match-groups p{font-size:10px;color:var(--muted);margin:6px 0}
+.venue-match-mini{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:9px;margin-top:6px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--text);text-align:right}
+.venue-match-mini b{font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.venue-match-mini small{font-size:9px;color:var(--muted)}
+.profile-settings-form,.security-settings{display:flex;flex-direction:column;gap:13px;max-width:560px}
+.profile-settings-form label,.security-settings label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;color:var(--text)}
+.profile-settings-form input,.security-settings input{min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--text);font:inherit}
+.profile-account-email{display:flex;flex-direction:column;gap:5px;padding:12px;border-radius:11px;background:var(--surface-2);font-size:12px}
+.profile-account-email span{color:var(--muted)}
+.profile-settings-form h3{margin:10px 0 0;font-size:14px}
+.security-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.security-toggle-row>div{display:flex;flex-direction:column;gap:5px}
+.security-toggle-row b{font-size:12px}
+.security-toggle-row small,.security-settings>p{font-size:10px;color:var(--muted);line-height:1.8}
+.toggle-switch{width:48px;height:27px;border:0;border-radius:20px;background:#9aa3a0;padding:3px;flex:none}
+.toggle-switch i{display:block;width:21px;height:21px;border-radius:50%;background:white;transition:transform .18s ease}
+.toggle-switch.on{background:var(--accent)}
+.toggle-switch.on i{transform:translateX(-21px)}
+.pin-lock-card{display:flex;flex-direction:column;align-items:center;gap:13px;text-align:center;padding:24px 18px;border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:0 15px 40px #00000012}
+.pin-lock-card>svg{color:var(--accent)}
+.pin-lock-card h2{margin:0}
+.pin-lock-card p{color:var(--muted);font-size:12px}
+.pin-lock-card input{width:100%;max-width:190px;text-align:center;letter-spacing:12px;font-size:24px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--text)}
+.pin-error{color:#c34b4b!important}
+@media(max-width:620px){.my-venue-match-groups{grid-template-columns:1fr}.match-venue-filter{flex-basis:100%}}
