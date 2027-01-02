@@ -367,6 +367,8 @@ export default function App() {
     } catch (error: any) {
       console.error('Google sign-in failed', error)
       setMessage('ورود با گوگل انجام نشد: ' + (error?.message || 'دوباره تلاش کنید.'))
+    } finally {
+      // Always release the auth screen after the native Google activity returns.
       setBusy(false)
     }
   }
@@ -376,15 +378,25 @@ export default function App() {
     if (!supabase || !session?.user) return
     if (password.length < 8) { setMessage('رمز عبور باید حداقل ۸ حرف یا عدد داشته باشد.'); return }
     if (password !== confirmPassword) { setMessage('تکرار رمز عبور یکسان نیست.'); return }
-    setBusy(true); setMessage('')
-    const { error } = await supabase.auth.updateUser({
-      password,
-      data: { iq_password_setup_complete: true }
-    })
-    setBusy(false)
-    if (error) { setMessage('ذخیره رمز عبور انجام نشد: ' + error.message); return }
-    setPassword(''); setConfirmPassword(''); setGooglePasswordSetup(false)
-    setMessage('رمز عبور ساخته شد. از این پس با Gmail و رمز عبور هم می‌توانید وارد شوید.')
+    setBusy(true)
+    setMessage('')
+    try {
+      const { error } = await supabase.auth.updateUser({
+        password,
+        data: { iq_password_setup_complete: true }
+      })
+      if (error) throw error
+      setPassword('')
+      setConfirmPassword('')
+      setGooglePasswordSetup(false)
+      setMessage('رمز عبور ساخته شد. از این پس با Gmail و رمز عبور هم می‌توانید وارد شوید.')
+    } catch (error: any) {
+      console.error('Google password setup failed', error)
+      setMessage('ذخیره رمز عبور انجام نشد: ' + (error?.message || 'اتصال را بررسی و دوباره تلاش کنید.'))
+    } finally {
+      // A failed request must never leave the form stuck in "Saving".
+      setBusy(false)
+    }
   }
 
   const refresh = async () => { if (user) await loadAll(user) }
