@@ -496,10 +496,11 @@ html,body,#root{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
 .team-detail-empty{padding:15px;text-align:center;color:var(--muted,#78847e);font-size:12px}
 @media(max-width:480px){.team-detail-info{grid-template-columns:1fr 1fr}.team-detail-hero{padding:12px}.team-detail-logo{width:60px;height:60px;flex-basis:60px}}
 
-.google-auth-btn{width:100%;height:52px;border:1px solid #dce5e0;border-radius:12px;background:#fff;color:#243b34;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:800;font-size:14px;margin:4px 0 13px;box-shadow:0 3px 10px #10251b08;transition:border-color .2s,box-shadow .2s,transform .2s}
-.google-auth-btn:hover{border-color:#b7c9bf;box-shadow:0 5px 16px #10251b12;transform:translateY(-1px)}
-.google-auth-btn:disabled{opacity:.6;cursor:wait}
-.google-g{width:23px;height:23px;border-radius:50%;display:grid;place-items:center;font-family:Arial,sans-serif;font-size:19px;font-weight:900;color:#4285f4;background:conic-gradient(#4285f4 0 25%,#34a853 25% 50%,#fbbc05 50% 75%,#ea4335 75%)}
+.google-auth-btn{position:relative;width:100%;min-height:56px;padding:0 18px;border:1px solid #d9e2e7;border-radius:15px;background:linear-gradient(180deg,#fff 0%,#fbfcfd 100%);color:#202a32;display:flex;align-items:center;justify-content:center;gap:13px;font-weight:750;font-size:14px;margin:5px 0 14px;box-shadow:0 2px 5px #172b3b08,0 8px 22px #172b3b08;transition:border-color .2s,box-shadow .2s,transform .2s,background .2s}
+.google-auth-btn:hover{border-color:#b9c9d5;background:#fff;box-shadow:0 5px 18px #172b3b12;transform:translateY(-1px)}
+.google-auth-btn:focus-visible{outline:3px solid #4285f455;outline-offset:3px}
+.google-auth-btn:disabled{opacity:.6;cursor:wait;transform:none}
+.google-brand-mark{display:block;width:23px;height:23px;flex:0 0 23px}
 .auth-divider{display:flex;align-items:center;gap:12px;color:#9aa8a1;font-size:11px;margin:12px 0 18px}
 .auth-divider:before,.auth-divider:after{content:"";height:1px;background:#e8eeea;flex:1}
 
