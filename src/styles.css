@@ -832,3 +832,38 @@ html,body,#root{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
   .dashboard .stat-card,.dashboard .record-card,.dashboard .settings-card,
   .dashboard .primary-btn,.dashboard .submit,.dashboard .outline-btn{transition:none;transform:none}
 }
+
+
+/* Full-screen match centre: presentation only; existing match actions and data stay intact. */
+.match-detail-backdrop{position:fixed;inset:0;z-index:120;padding:0!important;display:block!important;background:var(--bg)!important;overflow-y:auto;overscroll-behavior:contain}
+.match-detail-page{width:100%!important;max-width:none!important;min-height:100dvh;max-height:none!important;overflow:visible!important;margin:0!important;padding:clamp(16px,3vw,34px) clamp(14px,5vw,64px) 48px!important;border-radius:0!important;background:var(--bg)!important;box-shadow:none!important;color:var(--text)}
+.match-detail-page>.modal-head{position:sticky;top:0;z-index:3;margin:calc(clamp(16px,3vw,34px) * -1) calc(clamp(14px,5vw,64px) * -1) 20px;padding:14px clamp(14px,5vw,64px);background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 5px 18px #0000000a}
+.match-detail-page>.modal-head h2{font-size:clamp(18px,2vw,24px)}
+.match-detail-page>.modal-head .eyebrow{letter-spacing:.04em}
+.match-detail-page .match-detail-scoreboard{position:relative;isolation:isolate;min-height:250px;margin:0 0 18px;padding:30px 20px;border:1px solid var(--line);border-radius:26px;background:linear-gradient(135deg,var(--surface),var(--surface2));box-shadow:0 14px 40px #0000000a}
+.match-detail-page .match-detail-scoreboard:before{content:"";position:absolute;z-index:-1;width:230px;height:230px;border-radius:50%;border:1px solid var(--line);left:50%;top:50%;transform:translate(-50%,-50%);opacity:.55}
+.match-detail-page .match-detail-team{font-size:clamp(14px,2vw,20px);line-height:1.8}
+.match-detail-page .match-detail-logo{width:clamp(82px,12vw,128px);height:clamp(82px,12vw,128px);padding:10px;border-radius:25px;background:var(--surface);border:1px solid var(--line);box-shadow:0 8px 22px #0000000b}
+.match-detail-page .match-detail-scoreboard>strong{font-size:clamp(27px,5vw,46px);font-weight:900;letter-spacing:1px}
+.match-detail-page .match-detail-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:0 0 22px;padding:4px 18px;border:1px solid var(--line);border-radius:18px;background:var(--surface);font-size:13px}
+.match-detail-page .match-detail-meta span{min-height:58px;padding:12px 8px;border-bottom:1px solid var(--line);line-height:1.8}
+.match-detail-page .match-detail-meta span:nth-last-child(-n+2){border-bottom:0}
+.match-detail-page .match-detail-meta svg{width:19px;height:19px;flex:none;color:var(--accent)}
+.match-detail-page>h3{margin:24px 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:16px}
+.match-detail-page>p{padding:12px 14px;margin:8px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:13px;line-height:1.9}
+.match-detail-page .best-player-view{padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.match-detail-page .best-player-view img{width:76px;height:76px;border-radius:50%;object-fit:cover}
+.match-detail-page .modal-actions{justify-content:flex-start;flex-wrap:wrap;padding-top:10px}
+.match-detail-page .modal-actions .primary-btn,.match-detail-page .modal-actions .outline-btn{min-height:44px;padding:11px 16px;font-size:12px}
+@media(max-width:560px){
+ .match-detail-page{padding:12px 12px 34px!important}
+ .match-detail-page>.modal-head{margin:-12px -12px 14px;padding:10px 12px}
+ .match-detail-page .match-detail-scoreboard{min-height:205px;padding:22px 8px;gap:5px;border-radius:19px}
+ .match-detail-page .match-detail-logo{border-radius:18px;padding:7px}
+ .match-detail-page .match-detail-team{font-size:13px}
+ .match-detail-page .match-detail-meta{grid-template-columns:1fr;padding:3px 13px}
+ .match-detail-page .match-detail-meta span{min-height:48px;border-bottom:1px solid var(--line)!important}
+ .match-detail-page .match-detail-meta span:last-child{border-bottom:0!important}
+ .match-detail-page .modal-actions{display:grid;grid-template-columns:1fr}
+ .match-detail-page .modal-actions>*{justify-content:center}
+}
