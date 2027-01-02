@@ -169,6 +169,9 @@ jobs:
           source, count = re.subn(r'(?m)^(\s*versionCode\s+)\d+', lambda m: m.group(1) + run_number, source, count=1)
           if count != 1:
               raise SystemExit("Could not set Android versionCode in generated build.gradle")
+          source, count = re.subn(r'(?m)^(\\s*versionName\\s+)[\\"\\'][^\\"\\']*[\\"\\']', r'\\g<1>"1.0"', source, count=1)
+          if count != 1:
+              raise SystemExit("Could not set Android versionName to 1.0")
           signing = """
               signingConfigs {
                   release {
@@ -179,14 +182,14 @@ jobs:
                   }
               }
           """
-          source = source.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
+          source = source.replace("    buildTypes {", signing + "\\n    buildTypes {", 1)
           source = source.replace(
               "    buildTypes {",
-              "    buildTypes {\n        debug {\n            signingConfig signingConfigs.release\n        }",
+              "    buildTypes {\\n        release {\\n            signingConfig signingConfigs.release\\n            minifyEnabled false\\n        }",
               1
           )
-          if "signingConfig signingConfigs.release" not in source:
-              raise SystemExit("Could not attach stable signing config to debug build")
+          if "release {\\n            signingConfig signingConfigs.release" not in source:
+              raise SystemExit("Could not attach stable signing config to release build")
 
           with open(path, "w", encoding="utf-8") as f:
               f.write(source)
