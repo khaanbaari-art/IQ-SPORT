@@ -144,8 +144,9 @@ export default function App() {
   const [redeemBusy, setRedeemBusy] = useState(false)
   const [mobileNav, setMobileNav] = useState(false)
   const english = language === 'en'
-  const tr = (fa: string, en: string) => english ? en : fa
-  const displayLabels: Record<Section,string> = english ? {overview:'Dashboard',myVenue:'My venue',venues:'Sports venues',teams:'Teams',players:'Players',matches:'Matches',tournaments:'Leagues & Cups',bookings:'Bookings',gallery:'Gallery',news:'News',members:'Access management',settings:'Settings'} : labels
+  const pashto = language === 'ps'
+  const tr = (fa: string, en: string, ps?: string) => english ? en : pashto ? (ps || pashtoText[fa] || fa) : fa
+  const displayLabels: Record<Section,string> = english ? {overview:'Dashboard',myVenue:'My venue',venues:'Sports venues',teams:'Teams',players:'Players',matches:'Matches',tournaments:'Leagues & Cups',bookings:'Bookings',gallery:'Gallery',news:'News',members:'Access management',settings:'Settings'} : pashto ? {overview:'عمومي کتنه',myVenue:'زما ورزشي مرکز',venues:'ورزشي مرکزونه',teams:'لوبډلې',players:'لوبغاړي',matches:'سیالۍ',tournaments:'لیګونه او جامونه',bookings:'بکینګونه',gallery:'انځورونه',news:'خبرونه',members:'د لاسرسي مدیریت',settings:'تنظیمات'} : labels
   const [selectedTeams, setSelectedTeams] = useState<string[]>([])
   const [drawBusy, setDrawBusy] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
@@ -1039,7 +1040,7 @@ export default function App() {
     gallery:'تصاویر مسابقات و مجموعه‌های ورزشی.', news:'خبرها و نقل‌وانتقالات فوتبال اسلام‌قلعه.', members:'مدیران و مسئولان هر مجموعه و سطح دسترسی آن‌ها.', settings:'تنظیمات سامانه و راه‌های ارتباط با پشتیبانی.'
   }
 
-  return <main data-theme={theme} data-icons={iconStyle} dir={language === 'en' ? 'ltr' : 'rtl'} className={(dark ? 'dashboard dark' : 'dashboard') + (english ? ' english' : '')}><Localized enabled={english}>
+  return <main data-theme={theme} data-icons={iconStyle} dir={language === 'en' ? 'ltr' : 'rtl'} className={(dark ? 'dashboard dark' : 'dashboard') + (english ? ' english' : '')}><Localized enabled={english} language={language}>
     <aside className={'sidebar ' + (mobileNav ? 'open' : '')}>
       <div className="side-brand"><div className="side-logo"><img src="/iconi.png" alt="IQ SPORT"/></div><div><b>IQ SPORT</b><small>ISLAM QALA</small></div><button className="close-nav" onClick={() => setMobileNav(false)}><X/></button></div>
       <div className="side-caption">مدیریت سامانه</div>
