@@ -150,6 +150,8 @@ export default function App() {
   const [announcementTitle, setAnnouncementTitle] = useState('')
   const [announcementBody, setAnnouncementBody] = useState('')
   const [announcementBusy, setAnnouncementBusy] = useState(false)
+  const [updateNoticeEnabled, setUpdateNoticeEnabled] = useState(false)
+  const [updateNoticeBusy, setUpdateNoticeBusy] = useState(false)
   const [notificationAudience, setNotificationAudience] = useState<'all'|'team'>('all')
   const [notificationTeamId, setNotificationTeamId] = useState('')
   const [codeDuration, setCodeDuration] = useState('1')
@@ -268,6 +270,28 @@ export default function App() {
     void CapacitorApp.addListener('backButton', onBack).then(handle => { nativeHandle = handle })
     return () => { window.removeEventListener('popstate', onBack); window.removeEventListener('keydown', onKey); void nativeHandle?.remove() }
   }, [modal, newsDetail, matchDetail, playerProfile, teamDetail, venueDetail, activeTournamentId, mobileNav, section, settingsPage])
+  useEffect(() => {
+    if (!supabase) return
+    let active = true
+    void supabase.from('app_public_settings').select('setting_value').eq('setting_key','update_notice').maybeSingle().then(({data,error}) => {
+      if (active && !error) setUpdateNoticeEnabled(data?.setting_value?.enabled === true)
+    })
+    const channel = supabase.channel('iq-update-notice').on('postgres_changes',{event:'*',schema:'public',table:'app_public_settings',filter:'setting_key=eq.update_notice'},payload => {
+      const next = (payload.new as Row | undefined)?.setting_value
+      if (next) setUpdateNoticeEnabled(next.enabled === true)
+    }).subscribe()
+    return () => { active = false; void supabase.removeChannel(channel) }
+  }, [])
+
+  const saveUpdateNotice = async (enabled: boolean) => {
+    if (!supabase || !isSuper || updateNoticeBusy) return
+    setUpdateNoticeBusy(true)
+    const {error} = await supabase.from('app_public_settings').upsert({setting_key:'update_notice',setting_value:{enabled},updated_at:new Date().toISOString(),updated_by:user?.id},{onConflict:'setting_key'})
+    if (error) setNotice(prettyError(error))
+    else { setUpdateNoticeEnabled(enabled); setNotice(enabled?'اعلان انتشار به‌روزرسانی برای کاربران فعال شد.':'اعلان به‌روزرسانی غیرفعال شد.') }
+    setUpdateNoticeBusy(false)
+  }
+
   useEffect(() => { localStorage.setItem('iq-theme', theme) }, [theme])
   useEffect(() => { localStorage.setItem('iq-icons', iconStyle) }, [iconStyle])
   useEffect(() => { localStorage.setItem('iq-language', language) }, [language])
@@ -1167,14 +1191,16 @@ export default function App() {
     </aside>
     {mobileNav && <button className="nav-scrim" onClick={() => setMobileNav(false)} aria-label="بستن فهرست"/>}
     <section className="main-area">
-      <header className="dash-topbar"><button className="menu-btn" onClick={() => setMobileNav(true)}><Menu/></button><div className="crumb"><span>IQ SPORT</span><b>/</b>{displayLabels[section]}</div><div className="top-date" dir="rtl">{solarToday()}</div><div className="top-actions"><button className="icon-btn subscription-top-icon" title="اعلانات" onClick={() => setShowNotifications(true)}><Bell size={21}/>{notifications.some(n=>!n.read_at)&&<i className="notification-dot"/>}</button><button className="icon-btn subscription-top-icon" title="اعتبار اشتراک" onClick={() => setShowSubscriptionCard(true)}><CreditCard size={21}/></button><button className="icon-btn" title={tr('تازه‌سازی','Refresh')} onClick={refresh}><RefreshCw size={21}/></button><button className="icon-btn" title={tr('تغییر حالت','Toggle appearance')} onClick={() => setDark(!dark)}>{dark ? <Sun size={21}/> : <Moon size={21}/>}</button><div className="top-avatar">{(profile?.full_name || 'ک').slice(0,1)}</div></div></header>
+      <header className="dash-topbar"><button className="menu-btn" onClick={() => setMobileNav(true)}><Menu/></button><div className="crumb"><span>IQ SPORT</span><b>/</b>{displayLabels[section]}</div><div className="top-date" dir="rtl">{solarToday()}</div><div className="top-actions"><button className="icon-btn website-top-icon" title="وب‌سایت IQ SPORT" onClick={()=>window.open('https://khaanbaari-art.github.io/IQ-SPORT/','_blank','noopener,noreferrer')}><ExternalLink size={20}/></button><button className="icon-btn subscription-top-icon" title="اعلانات" onClick={() => setShowNotifications(true)}><Bell size={21}/>{notifications.some(n=>!n.read_at)&&<i className="notification-dot"/>}</button><button className="icon-btn subscription-top-icon" title="اعتبار اشتراک" onClick={() => setShowSubscriptionCard(true)}><CreditCard size={21}/></button><button className="icon-btn" title={tr('تازه‌سازی','Refresh')} onClick={refresh}><RefreshCw size={21}/></button><button className="icon-btn" title={tr('تغییر حالت','Toggle appearance')} onClick={() => setDark(!dark)}>{dark ? <Sun size={21}/> : <Moon size={21}/>}</button><div className="top-avatar">{(profile?.full_name || 'ک').slice(0,1)}</div></div></header>
       <div className="page-content">
         {notice && <div className="toast-overlay" role="status" aria-live="polite"><div className="toast-note"><Check size={19}/><span>{notice}</span><button aria-label="بستن پیام" onClick={() => setNotice('')}><X size={17}/></button></div></div>}
+        {updateNoticeEnabled && <button type="button" className="app-update-banner" onClick={()=>window.open('https://wa.me/93791884210?text='+encodeURIComponent('سلام، درباره به‌روزرسانی جدید IQ SPORT پیام می‌دهم.'),'_blank','noopener,noreferrer')}><span className="app-update-icon"><Bell size={20}/></span><span><b>به‌روزرسانی جدید منتشر شد</b><small>برای دریافت نسخه جدید و راهنمای نصب لمس کنید</small></span><ExternalLink size={18}/></button>}
         <div className="page-heading"><div><span className="eyebrow">سامانه هوشمند فوتبال اسلام‌قلعه</span><h1>{displayLabels[section]}</h1><p>{sectionSubtitle[section]}</p></div>{section !== 'overview' && allowedCreate && <button className="primary-btn" onClick={openCreate}><Plus size={18}/> ثبت مورد جدید</button>}</div>
 
         {section === 'settings' ? <div className="settings-area">
           {settingsPage === 'menu' ? <div className="settings-grid settings-menu">
             {isSuper && <button className="settings-card settings-option" onClick={() => openSettingsPage('notifications')}><div className="settings-icon"><Bell size={28}/></div><div><h3>ارسال اعلانات</h3><p>ارسال پیام عمومی برای کاربران</p></div><ChevronLeft/></button>}
+            {isSuper && <button className="settings-card settings-option" onClick={() => openSettingsPage('update-notice')}><div className="settings-icon"><Bell size={28}/></div><div><h3>اعلان به‌روزرسانی برنامه</h3><p>فعال یا غیرفعال کردن پیام نسخه جدید برای کاربران</p></div><ChevronLeft/></button>}
             {isSuper && <button className="settings-card settings-option" onClick={() => openSettingsPage('subscriptions')}><div className="settings-icon"><CreditCard size={28}/></div><div><h3>مدیریت مدت اعتبار کاربران</h3><p>تمدید، مشاهده و لغو اعتبار حساب‌ها</p></div><ChevronLeft/></button>}
             <button className="settings-card settings-option" onClick={() => openSettingsPage('profile')}><div className="settings-icon"><UserCircle size={28}/></div><div><h3>پروفایل</h3><p>تغییر نام کاربری و رمز ورود حساب</p></div><ChevronLeft/></button>
             <button className="settings-card settings-option" onClick={() => openSettingsPage('security')}><div className="settings-icon"><ShieldCheck size={28}/></div><div><h3>امنیت</h3><p>قفل چهاررقمی برای ورود به برنامه</p></div><ChevronLeft/></button>
@@ -1191,6 +1217,7 @@ export default function App() {
             {settingsPage === 'themes' && <><div className="settings-detail-title"><Palette/><div><h2>{tr('انتخاب تم رنگی','Choose a color theme')}</h2><p>{tr('هشت رنگ برای ظاهر سراسر برنامه','Eight colors for the entire app')}</p></div></div><div className="theme-choices">{[{id:'emerald',name:'زمردی',color:'#167454'},{id:'blue',name:'آبی',color:'#2876c7'},{id:'violet',name:'بنفش',color:'#7855b5'},{id:'rose',name:'گلبهی',color:'#c65d78'},{id:'orange',name:'نارنجی',color:'#cf762d'},{id:'teal',name:'فیروزه‌ای',color:'#168c91'},{id:'slate',name:'خاکستری',color:'#526477'},{id:'gold',name:'طلایی',color:'#a98232'}].map(t=><button key={t.id} className={'theme-choice '+(theme===t.id?'selected':'')} onClick={()=>setTheme(t.id)}><i style={{background:t.color}}/><span>{english?({emerald:'Emerald',blue:'Blue',violet:'Violet',rose:'Rose',orange:'Orange',teal:'Teal',slate:'Slate',gold:'Gold'} as Record<string,string>)[t.id]:t.name}</span>{theme===t.id&&<Check/>}</button>)}</div></>}
             {settingsPage === 'icons' && <><div className="settings-detail-title"><LayoutGrid/><div><h2>{tr('مدل آیکون‌ها','Icon style')}</h2><p>{tr('ظاهر یکپارچه آیکون‌های سیستم را انتخاب کنید','Choose a consistent icon appearance')}</p></div></div><div className="icon-choices">{[{id:'rounded',name:'گرد و مدرن',desc:'Rounded'},{id:'sharp',name:'ساده و تیز',desc:'Sharp'},{id:'bold',name:'ضخیم و برجسته',desc:'Bold'}].map(i=><button key={i.id} className={'icon-choice '+(iconStyle===i.id?'selected':'')} onClick={()=>setIconStyle(i.id)}><Monitor/><span>{english?i.desc:i.name}</span>{iconStyle===i.id&&<Check/>}</button>)}</div></>}
             {settingsPage === 'language' && <><div className="settings-detail-title"><Languages/><div><h2>{tr('زبان برنامه','App language')}</h2><p>{tr('زبان موردنظر را انتخاب کنید','Select your preferred language')}</p></div></div><div className="icon-choices"><button className={'icon-choice '+(language==='fa'?'selected':'')} onClick={()=>setLanguage('fa')}><span>فارسی</span>{language==='fa'&&<Check/>}</button><button className={'icon-choice '+(language==='en'?'selected':'')} onClick={()=>setLanguage('en')}><span>English</span>{language==='en'&&<Check/>}</button><button className={'icon-choice '+(language==='ps'?'selected':'')} onClick={()=>setLanguage('ps')}><span>پښتو</span>{language==='ps'&&<Check/>}</button></div><p className="language-note">{tr('زبان برنامه ذخیره می‌شود و در بخش‌های مختلف اعمال می‌گردد.','Your language choice is saved and applied across the app.','ستاسو د ژبې ټاکنه خوندي کېږي او د اپ په بېلابېلو برخو کې پلي کېږي.')}</p></>}
+            {settingsPage === 'update-notice' && isSuper && <><div className="settings-detail-title"><Bell/><div><h2>مدیریت اعلان به‌روزرسانی</h2><p>با فعال‌سازی، پیام انتشار نسخه جدید در صفحه همه کاربران نمایش داده می‌شود و با لمس آن مستقیماً به واتساپ سازنده می‌روند.</p></div></div><div className="security-toggle-row update-notice-toggle"><div><b>نمایش اعلان «به‌روزرسانی جدید منتشر شد»</b><small>وضعیت فعلی: {updateNoticeEnabled?'فعال':'غیرفعال'}</small></div><button className={updateNoticeEnabled?'toggle-switch on':'toggle-switch'} role="switch" aria-checked={updateNoticeEnabled} disabled={updateNoticeBusy} onClick={()=>void saveUpdateNotice(!updateNoticeEnabled)}><i/></button></div></>}
             {settingsPage === 'support' && <><div className="settings-detail-title"><MessageCircle/><div><h2>{tr('ارتباط با سازنده','Contact developer')}</h2><p>{tr('برای پشتیبانی و پیشنهادها پیام بفرستید','Send a message for support or suggestions')}</p></div></div><b className="settings-phone" dir="ltr">0791884210</b><a className="whatsapp-link" href="https://wa.me/93791884210" target="_blank" rel="noreferrer">{tr('گفت‌وگو در واتساپ','Chat on WhatsApp')} <ExternalLink size={18}/></a></>}
           </div>}
         </div> : section === 'myVenue' ? <>
