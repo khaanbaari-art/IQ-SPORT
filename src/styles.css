@@ -1083,3 +1083,17 @@ html,body,#root{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
 .team-result-score.draw{color:#68757a}
 .team-result-row>small{grid-column:2/-1;color:var(--muted);font-size:9px;margin-top:-5px}
 @media(max-width:420px){.team-record-card .team-record-premium{gap:9px;padding:10px}.team-record-card .team-record-cover{width:62px;height:62px;flex-basis:62px}.team-record-card .team-record-crest{width:52px;height:52px}.team-record-card .team-record-bottom b{font-size:12px}.team-record-card .team-record-star{width:36px;height:36px}}
+
+
+/* Centered operation feedback */
+.toast-overlay{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:22px;pointer-events:none;background:rgba(10,24,20,.10);backdrop-filter:blur(2px);animation:iq-toast-in .22s ease-out}
+.toast-overlay .toast-note{pointer-events:auto;width:min(100%,420px);min-height:74px;margin:0;padding:18px 20px;border:1px solid #b8ddc5;border-radius:20px;background:var(--surface);color:var(--text);box-shadow:0 18px 60px rgba(8,35,25,.20);font-size:14px;font-weight:750;line-height:1.9;gap:12px}
+.toast-overlay .toast-note>svg{flex:none;color:#25845b}
+.toast-overlay .toast-note span{flex:1}
+.toast-overlay .toast-note button{width:34px;height:34px;flex:none;margin:0;border-radius:11px;background:var(--surface-2);color:var(--muted)}
+@keyframes iq-toast-in{from{opacity:0}to{opacity:1}}
+/* Team and club logos: show the complete artwork without cropping or distortion */
+.record-logo img,.team-record-crest img,.standings-team-logo img,.tournament-match-side img,.match-pro-logo img,.match-detail-logo img,.team-profile-logo img,.team-detail-logo img,.venue-detail-logo img{
+  width:100%;height:100%;object-fit:contain;object-position:center;display:block;padding:5px;box-sizing:border-box
+}
+.team-record-crest,.standings-team-logo,.match-pro-logo,.match-detail-logo{display:grid;place-items:center;overflow:hidden}
