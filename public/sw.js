@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'iq-sport-pwa-';
-const CACHE_NAME = CACHE_PREFIX + 'v1';
+const CACHE_NAME = CACHE_PREFIX + 'v2';
 const APP_SHELL = ['./', './manifest.webmanifest', './iconi.png'];
 
 self.addEventListener('install', (event) => {
