@@ -700,3 +700,135 @@ html,body,#root{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
  .tournament-detail-panel .tournament-full-table .standings-team-name b{font-size:10px}
  .tournament-detail-panel .tournament-full-table .standings-rank-badge{width:23px;height:23px;min-width:23px;font-size:11px}
 }
+
+
+/* IQ SPORT luxury sport visual system — presentation only */
+.dashboard{
+  --bg:#f2f4ef;
+  --surface:#ffffff;
+  --surface2:#f7f8f4;
+  --text:#14251e;
+  --muted:#78877e;
+  --line:#e2e8df;
+  --green:#123c2b;
+  --gold:#c5a45b;
+  --accent:#17633f;
+  --accent-soft:#e9f1e9;
+  background:
+    radial-gradient(ellipse at 88% 0%,rgba(197,164,91,.075),transparent 32%),
+    var(--bg);
+}
+.dashboard.dark{
+  --bg:#0b1712;
+  --surface:#12221a;
+  --surface2:#192b21;
+  --text:#edf3ed;
+  --muted:#9aab9e;
+  --line:#293d30;
+  --green:#d2b46e;
+  --gold:#d8bd78;
+  --accent:#d0b16a;
+  --accent-soft:#263629;
+}
+.dashboard .sidebar{
+  background:linear-gradient(180deg,var(--surface) 0%,var(--surface2) 100%);
+  border-inline-start:1px solid var(--line);
+  box-shadow:0 12px 38px rgba(12,34,22,.055);
+}
+.dashboard .side-brand{padding-bottom:27px}
+.dashboard .side-logo{border:1px solid rgba(197,164,91,.4);box-shadow:0 7px 20px rgba(15,48,30,.14)}
+.dashboard .side-brand b{font-weight:900;letter-spacing:1.4px}
+.dashboard .side-brand small{letter-spacing:2.2px}
+.dashboard .nav-item{
+  min-height:49px;border:1px solid transparent;border-radius:13px;
+  transition:background .18s,border-color .18s,transform .18s,color .18s;
+}
+.dashboard .nav-item:hover{background:var(--surface2);border-color:var(--line);transform:translateX(-2px)}
+.dashboard .nav-item.active{
+  background:linear-gradient(105deg,var(--accent-soft),rgba(197,164,91,.10));
+  border-color:color-mix(in srgb,var(--accent) 17%,var(--line));
+  box-shadow:inset -3px 0 0 var(--gold);
+}
+.dashboard .dash-topbar{
+  background:color-mix(in srgb,var(--surface) 94%,transparent);
+  border:1px solid var(--line);
+  box-shadow:0 9px 28px rgba(14,39,25,.07);
+  backdrop-filter:blur(14px);
+}
+.dashboard .crumb span{font-weight:950;letter-spacing:1.5px}
+.dashboard .icon-btn,.dashboard .menu-btn{
+  border-radius:13px;background:var(--surface2);
+  transition:transform .18s,border-color .18s,color .18s;
+}
+.dashboard .icon-btn:hover,.dashboard .menu-btn:hover{transform:translateY(-2px);border-color:var(--gold);color:var(--accent)}
+.dashboard .page-heading h1{font-weight:900;letter-spacing:-.35px}
+.dashboard .page-heading .eyebrow{color:var(--gold)}
+.dashboard .welcome-banner{
+  border:1px solid rgba(220,190,119,.27);
+  background:
+    radial-gradient(circle at 12% 20%,rgba(219,190,120,.18),transparent 28%),
+    linear-gradient(118deg,#09271b 0%,#12432d 58%,#1c5739 100%);
+  box-shadow:0 18px 38px rgba(9,42,26,.16);
+}
+.dashboard .welcome-banner:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 55%,rgba(255,255,255,.045));
+}
+.dashboard .welcome-banner h2{font-weight:900;letter-spacing:-.5px}
+.dashboard .banner-ball{border-color:rgba(222,192,122,.32);color:#e2c77e}
+.dashboard .stat-card,.dashboard .panel,.dashboard .record-card,.dashboard .settings-card{
+  border:1px solid var(--line);
+  border-radius:18px;
+  box-shadow:0 5px 18px rgba(16,43,27,.035);
+  transition:transform .18s,border-color .18s,box-shadow .18s;
+}
+.dashboard .stat-card:hover,.dashboard .record-card:hover,.dashboard .settings-card:hover{
+  transform:translateY(-2px);border-color:color-mix(in srgb,var(--gold) 45%,var(--line));
+  box-shadow:0 11px 25px rgba(16,43,27,.075);
+}
+.dashboard .stat-icon.gold{background:rgba(197,164,91,.16);color:#a7833d}
+.dashboard .stat-icon.green{background:rgba(32,112,70,.12);color:#24734a}
+.dashboard .panel-head h3{font-weight:850}
+.dashboard .primary-btn,.dashboard .submit{
+  background:linear-gradient(135deg,#164d32,#0d3925);
+  border:1px solid rgba(207,177,105,.34);
+  border-radius:12px;
+  box-shadow:0 7px 17px rgba(13,57,37,.16);
+  transition:transform .18s,box-shadow .18s,filter .18s;
+}
+.dashboard .primary-btn:hover,.dashboard .submit:hover{
+  background:linear-gradient(135deg,#1d6040,#12472e);
+  transform:translateY(-1px);box-shadow:0 10px 22px rgba(13,57,37,.22);
+}
+.dashboard.dark .primary-btn,.dashboard.dark .submit{
+  color:#102017;background:linear-gradient(135deg,#e0c47e,#b9974f);
+}
+.dashboard .outline-btn{border-radius:11px;transition:border-color .18s,transform .18s}
+.dashboard .outline-btn:hover{border-color:var(--gold);transform:translateY(-1px)}
+.dashboard .search-box,.dashboard .input-wrap,.dashboard .form-grid input,
+.dashboard .form-grid select,.dashboard .form-grid textarea{
+  border-radius:12px;
+}
+.dashboard .record-card{border-radius:15px}
+.dashboard .record-logo{border:1px solid var(--line);border-radius:13px}
+.dashboard .pill{font-weight:750}
+.dashboard .modal-backdrop{backdrop-filter:blur(5px)}
+.dashboard .edit-modal{border:1px solid var(--line);border-radius:22px;box-shadow:0 25px 80px rgba(0,0,0,.24)}
+.dashboard .settings-icon{border:1px solid color-mix(in srgb,var(--accent) 12%,transparent)}
+.dashboard .theme-choice,.dashboard .icon-choice{border-radius:14px;transition:transform .18s,border-color .18s,background .18s}
+.dashboard .theme-choice.selected,.dashboard .icon-choice.selected{box-shadow:0 5px 15px color-mix(in srgb,var(--accent) 12%,transparent)}
+.dashboard .tournament-detail-panel .tournament-full-table tbody tr{border-radius:10px}
+.dashboard .tournament-detail-panel .tournament-full-table .points{color:var(--gold)}
+.dashboard .venue-detail-facts>div{border-radius:15px}
+.dashboard .venue-detail-actions .primary-btn{box-shadow:0 8px 20px rgba(13,57,37,.14)}
+@media(max-width:760px){
+  .dashboard .dash-topbar{box-shadow:0 5px 18px rgba(14,39,25,.06)}
+  .dashboard .welcome-banner{border-radius:18px}
+  .dashboard .stat-card{border-radius:14px}
+  .dashboard .page-heading h1{letter-spacing:-.2px}
+}
+@media(prefers-reduced-motion:reduce){
+  .dashboard .nav-item,.dashboard .icon-btn,.dashboard .menu-btn,
+  .dashboard .stat-card,.dashboard .record-card,.dashboard .settings-card,
+  .dashboard .primary-btn,.dashboard .submit,.dashboard .outline-btn{transition:none;transform:none}
+}
